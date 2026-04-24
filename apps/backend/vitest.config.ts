@@ -12,7 +12,14 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.d.ts', 'src/interfaces/http/server.ts', 'src/shared/container.ts'],
+      exclude: [
+        'src/**/*.d.ts',
+        'src/**/index.ts',
+        'src/application/ports/**',
+        'src/domain/services/contratos.ts',
+        'src/interfaces/http/server.ts',
+        'src/shared/container.ts',
+      ],
     },
   },
   resolve: {

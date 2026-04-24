@@ -1,0 +1,10 @@
+export { RegistrarUsuario } from './RegistrarUsuario.js';
+export { AutenticarUsuario } from './AutenticarUsuario.js';
+export { SubirCurriculum } from './SubirCurriculum.js';
+export { CrearCurriculumManual } from './CrearCurriculumManual.js';
+export { CrearOferta } from './CrearOferta.js';
+export { AnalizarMatch } from './AnalizarMatch.js';
+export { GenerarCurriculumOptimizado } from './GenerarCurriculumOptimizado.js';
+export { ListarHistorialCurriculums } from './ListarHistorialCurriculums.js';
+export { DescargarCurriculumPDF } from './DescargarCurriculumPDF.js';
+export { ConsultarLimiteUso } from './ConsultarLimiteUso.js';
