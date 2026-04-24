@@ -38,5 +38,13 @@
     "*.{js,json,md}": [
       "prettier --write"
     ]
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "bcrypt",
+      "esbuild",
+      "mongodb-memory-server",
+      "puppeteer"
+    ]
   }
 }

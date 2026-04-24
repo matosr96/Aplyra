@@ -45,6 +45,7 @@
     "@types/uuid": "^10.0.0",
     "@vitest/coverage-v8": "^2.1.2",
     "eslint": "^8.57.1",
+    "mongodb-memory-server": "^11.0.1",
     "rimraf": "^6.0.1",
     "supertest": "^7.0.0",
     "tsx": "^4.19.1",
