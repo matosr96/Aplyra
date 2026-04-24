@@ -1,4 +1,4 @@
-import { loginSchema, registerSchema } from '../schemas/authSchemas.js';
+import { googleLoginSchema, loginSchema, registerSchema } from '../schemas/authSchemas.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Container } from '../../../shared/container.js';
 
@@ -14,6 +14,18 @@ export class AuthController {
   login = async (req: FastifyRequest, reply: FastifyReply): Promise<void> => {
     const body = loginSchema.parse(req.body);
     const out = await this.container.autenticarUsuario.ejecutar(body);
+    reply.code(200).send(out);
+  };
+
+  loginGoogle = async (req: FastifyRequest, reply: FastifyReply): Promise<void> => {
+    if (!this.container.autenticarConGoogle) {
+      reply.code(503).send({
+        error: { codigo: 'GOOGLE_NO_CONFIGURADO', mensaje: 'Google login no está habilitado.' },
+      });
+      return;
+    }
+    const body = googleLoginSchema.parse(req.body);
+    const out = await this.container.autenticarConGoogle.ejecutar(body);
     reply.code(200).send(out);
   };
 

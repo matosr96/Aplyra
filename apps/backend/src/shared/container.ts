@@ -4,6 +4,7 @@ import { CalculadorMatch } from '../domain/services/CalculadorMatch.js';
 import { ExtractorKeywords } from '../domain/services/ExtractorKeywords.js';
 import { ValidadorIntegridadCV } from '../domain/services/ValidadorIntegridadCV.js';
 import { AnalizarMatch } from '../application/use-cases/AnalizarMatch.js';
+import { AutenticarConGoogle } from '../application/use-cases/AutenticarConGoogle.js';
 import { AutenticarUsuario } from '../application/use-cases/AutenticarUsuario.js';
 import { ConsultarLimiteUso } from '../application/use-cases/ConsultarLimiteUso.js';
 import { CrearCurriculumManual } from '../application/use-cases/CrearCurriculumManual.js';
@@ -33,8 +34,10 @@ import {
   MongoUsuarioRepository,
 } from '../infrastructure/persistence/mongodb/index.js';
 import { BcryptPasswordHasher } from '../infrastructure/security/BcryptPasswordHasher.js';
+import { GoogleAuthLibraryVerifier } from '../infrastructure/security/GoogleAuthLibraryVerifier.js';
 import { JWTTokenGenerator } from '../infrastructure/security/JWTTokenGenerator.js';
 import type { AIProvider } from '../application/ports/AIProvider.js';
+import type { GoogleAuthVerifier } from '../application/ports/GoogleAuthVerifier.js';
 import type { CVParser } from '../application/ports/CVParser.js';
 import type { CurriculumOptimizadoRepository } from '../application/ports/CurriculumOptimizadoRepository.js';
 import type { CurriculumRepository } from '../application/ports/CurriculumRepository.js';
@@ -55,11 +58,13 @@ export interface ContainerDeps {
   parser: CVParser;
   ai: AIProvider;
   pdf: PDFGenerator;
+  google?: GoogleAuthVerifier;
 }
 
 export interface Container {
   registrarUsuario: RegistrarUsuario;
   autenticarUsuario: AutenticarUsuario;
+  autenticarConGoogle: AutenticarConGoogle | null;
   obtenerUsuarioActual: ObtenerUsuarioActual;
   subirCurriculum: SubirCurriculum;
   crearCurriculumManual: CrearCurriculumManual;
@@ -92,6 +97,9 @@ export function crearContainer(deps: ContainerDeps): Container {
     usuarios: deps.usuarios,
     registrarUsuario: new RegistrarUsuario(deps.usuarios, deps.hasher),
     autenticarUsuario: new AutenticarUsuario(deps.usuarios, deps.hasher, deps.tokens),
+    autenticarConGoogle: deps.google
+      ? new AutenticarConGoogle(deps.usuarios, deps.google, deps.tokens)
+      : null,
     obtenerUsuarioActual: new ObtenerUsuarioActual(deps.usuarios),
     subirCurriculum: new SubirCurriculum(deps.usuarios, deps.curriculums, deps.parser),
     crearCurriculumManual: new CrearCurriculumManual(deps.usuarios, deps.curriculums),
@@ -129,6 +137,9 @@ export async function crearContainerProductivo(env: Env): Promise<ContainerProdu
 
   const ai = construirAIProvider(env);
   const pdf = new PuppeteerPDFGenerator();
+  const google = env.GOOGLE_CLIENT_ID
+    ? new GoogleAuthLibraryVerifier(env.GOOGLE_CLIENT_ID)
+    : undefined;
 
   const base = crearContainer({
     usuarios: new MongoUsuarioRepository(db),
@@ -140,6 +151,7 @@ export async function crearContainerProductivo(env: Env): Promise<ContainerProdu
     parser: new CVParserFacade([new PDFCVParser(), new DOCXCVParser()]),
     ai,
     pdf,
+    ...(google && { google }),
   });
 
   return {

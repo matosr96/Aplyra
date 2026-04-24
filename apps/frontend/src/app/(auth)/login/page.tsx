@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,9 +8,10 @@ import { ApiError } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 
 export default function LoginPage() {
-  const { iniciarSesion } = useAuth();
+  const { iniciarSesion, iniciarSesionConGoogle } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,6 +32,19 @@ export default function LoginPage() {
     }
   }
 
+  const onGoogleCredencial = useCallback(
+    async (idToken: string) => {
+      setError(null);
+      try {
+        await iniciarSesionConGoogle(idToken);
+        router.push('/dashboard');
+      } catch (err) {
+        setError(err instanceof ApiError ? err.message : 'Error inesperado.');
+      }
+    },
+    [iniciarSesionConGoogle, router],
+  );
+
   return (
     <main className="flex min-h-screen items-center justify-center px-4">
       <Card className="w-full max-w-md">
@@ -38,7 +52,15 @@ export default function LoginPage() {
           <CardTitle>Iniciar sesión</CardTitle>
           <CardDescription>Accede a tu cuenta de Aplyra.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          <GoogleSignInButton onCredencial={onGoogleCredencial} text="signin_with" />
+
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
+            <span className="text-xs uppercase text-neutral-500">o</span>
+            <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
+          </div>
+
           <form onSubmit={onSubmit} className="space-y-4">
             <div>
               <Label htmlFor="email">Email</Label>

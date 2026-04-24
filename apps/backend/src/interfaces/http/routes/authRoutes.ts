@@ -12,5 +12,6 @@ export async function authRoutes(
 
   app.post('/auth/register', controller.registrar);
   app.post('/auth/login', controller.login);
+  app.post('/auth/google', controller.loginGoogle);
   app.get('/auth/me', { preHandler: autenticar }, controller.yo);
 }

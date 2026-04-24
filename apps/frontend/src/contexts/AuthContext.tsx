@@ -14,6 +14,7 @@ interface AuthState {
   usuario: UsuarioAutenticado | null;
   cargando: boolean;
   iniciarSesion(email: string, password: string): Promise<void>;
+  iniciarSesionConGoogle(idToken: string): Promise<void>;
   registrar(email: string, nombre: string, password: string): Promise<void>;
   cerrarSesion(): void;
 }
@@ -51,13 +52,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUsuario(out.usuario);
   }, []);
 
+  const iniciarSesionConGoogle = useCallback(async (idToken: string) => {
+    const out = await api.post<{ token: string; usuario: UsuarioAutenticado }>(
+      '/auth/google',
+      { idToken },
+      false,
+    );
+    api.guardarToken(out.token);
+    setUsuario(out.usuario);
+  }, []);
+
   const registrar = useCallback(
     async (email: string, nombre: string, password: string) => {
       try {
         await api.post('/auth/register', { email, nombre, password }, false);
       } catch (err) {
-        if (err instanceof ApiError && err.status !== 409) throw err;
-        if (err instanceof ApiError && err.status === 409) throw err;
+        if (err instanceof ApiError) throw err;
       }
       await iniciarSesion(email, password);
     },
@@ -71,8 +81,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const value = useMemo<AuthState>(
-    () => ({ usuario, cargando, iniciarSesion, registrar, cerrarSesion }),
-    [usuario, cargando, iniciarSesion, registrar, cerrarSesion],
+    () => ({
+      usuario,
+      cargando,
+      iniciarSesion,
+      iniciarSesionConGoogle,
+      registrar,
+      cerrarSesion,
+    }),
+    [usuario, cargando, iniciarSesion, iniciarSesionConGoogle, registrar, cerrarSesion],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

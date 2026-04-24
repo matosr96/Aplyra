@@ -7,3 +7,4 @@ export type { CVParser, ArchivoBuffer, DatosExtraidosCV } from './CVParser.js';
 export type { PDFGenerator } from './PDFGenerator.js';
 export type { PasswordHasher } from './PasswordHasher.js';
 export type { TokenGenerator } from './TokenGenerator.js';
+export type { GoogleAuthVerifier, DatosUsuarioGoogle } from './GoogleAuthVerifier.js';

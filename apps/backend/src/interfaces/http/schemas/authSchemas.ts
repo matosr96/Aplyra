@@ -11,5 +11,10 @@ export const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+export const googleLoginSchema = z.object({
+  idToken: z.string().min(1),
+});
+
 export type RegisterDTO = z.infer<typeof registerSchema>;
 export type LoginDTO = z.infer<typeof loginSchema>;
+export type GoogleLoginDTO = z.infer<typeof googleLoginSchema>;
