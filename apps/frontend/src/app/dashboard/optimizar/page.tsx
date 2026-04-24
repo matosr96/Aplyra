@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { api, ApiError } from '@/lib/api-client';
+import { api } from '@/lib/api-client';
+import { descargarPDFOptimizado } from '@/lib/download';
+import { useApiError } from '@/hooks/useApiError';
 import { Button } from '@/components/ui/button';
 import { Input, Label, Textarea } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -50,7 +52,7 @@ export default function OptimizarPage() {
   const [analisis, setAnalisis] = useState<AnalisisResp | null>(null);
   const [resultado, setResultado] = useState<GenerarResp | null>(null);
   const [loading, setLoading] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { error, manejar: manejarError, limpiar } = useApiError();
 
   const palabras = useMemo(
     () => descripcion.trim().split(/\s+/).filter(Boolean).length,
@@ -67,12 +69,8 @@ export default function OptimizarPage() {
       .catch(() => null);
   }, []);
 
-  function manejarError(err: unknown): void {
-    setError(err instanceof ApiError ? err.message : 'Error inesperado.');
-  }
-
   async function crearOfertaYAnalizar(): Promise<void> {
-    setError(null);
+    limpiar();
     setLoading('analizar');
     try {
       const o = await api.post<OfertaResp>('/ofertas', {
@@ -96,7 +94,7 @@ export default function OptimizarPage() {
 
   async function generar(): Promise<void> {
     if (!oferta) return;
-    setError(null);
+    limpiar();
     setLoading('generar');
     try {
       const r = await api.post<GenerarResp>('/optimizar/generar', {
@@ -114,13 +112,7 @@ export default function OptimizarPage() {
   async function descargar(): Promise<void> {
     if (!resultado) return;
     try {
-      const blob = await api.getBlob(`/optimizar/${resultado.curriculumOptimizadoId}/pdf`);
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `cv-optimizado-${resultado.curriculumOptimizadoId.slice(0, 8)}.pdf`;
-      a.click();
-      window.URL.revokeObjectURL(url);
+      await descargarPDFOptimizado(resultado.curriculumOptimizadoId);
     } catch (err) {
       manejarError(err);
     }

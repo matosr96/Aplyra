@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api, ApiError } from '@/lib/api-client';
+import { api } from '@/lib/api-client';
+import { descargarPDFOptimizado } from '@/lib/download';
+import { useApiError } from '@/hooks/useApiError';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -16,26 +18,17 @@ interface ItemHistorial {
 
 export default function HistorialPage() {
   const [items, setItems] = useState<ItemHistorial[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { error, manejar: manejarError } = useApiError();
 
   useEffect(() => {
-    api
-      .get<ItemHistorial[]>('/optimizar/historial')
-      .then(setItems)
-      .catch((err) => setError(err instanceof ApiError ? err.message : 'Error'));
-  }, []);
+    api.get<ItemHistorial[]>('/optimizar/historial').then(setItems).catch(manejarError);
+  }, [manejarError]);
 
   async function descargar(id: string): Promise<void> {
     try {
-      const blob = await api.getBlob(`/optimizar/${id}/pdf`);
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `cv-optimizado-${id.slice(0, 8)}.pdf`;
-      a.click();
-      window.URL.revokeObjectURL(url);
+      await descargarPDFOptimizado(id);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Error');
+      manejarError(err);
     }
   }
 
