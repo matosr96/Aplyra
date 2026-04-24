@@ -1,3 +1,4 @@
+import { presentarCurriculumOptimizado } from '../presenters/curriculumOptimizadoPresenter.js';
 import { analizarSchema, generarSchema } from '../schemas/curriculumSchemas.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Container } from '../../../shared/container.js';
@@ -39,16 +40,7 @@ export class OptimizacionController {
       usuarioId: req.usuarioId!,
       curriculumOptimizadoId: req.params.id,
     });
-    reply.send({
-      id: cv.id.valor(),
-      curriculumOrigenId: cv.curriculumOrigenId.valor(),
-      ofertaId: cv.ofertaId.valor(),
-      scoreOriginal: cv.scoreOriginal.valor(),
-      scoreOptimizado: cv.scoreOptimizado.valor(),
-      mejoraPct: cv.obtenerMejoraPct(),
-      version: cv.version,
-      fechaGeneracion: cv.fechaGeneracion.toISOString(),
-    });
+    reply.send(presentarCurriculumOptimizado(cv));
   };
 
   descargarPDF = async (
