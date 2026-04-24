@@ -16,9 +16,10 @@ export class JWTTokenGenerator implements TokenGenerator {
 
   generar(usuarioId: UsuarioId): string {
     const payload: Payload = { sub: usuarioId.valor() };
-    return jwt.sign(payload, this.config.secret, {
-      expiresIn: this.config.expiresIn as jwt.SignOptions['expiresIn'],
-    });
+    const opciones: jwt.SignOptions = {
+      expiresIn: this.config.expiresIn as NonNullable<jwt.SignOptions['expiresIn']>,
+    };
+    return jwt.sign(payload, this.config.secret, opciones);
   }
 
   verificar(token: string): UsuarioId | null {

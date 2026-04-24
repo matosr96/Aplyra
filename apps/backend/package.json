@@ -25,7 +25,7 @@
     "@fastify/multipart": "^9.0.1",
     "@google/generative-ai": "^0.21.0",
     "bcrypt": "^5.1.1",
-    "fastify": "^4.28.1",
+    "fastify": "^5.8.5",
     "jsonwebtoken": "^9.0.2",
     "mammoth": "^1.8.0",
     "mongodb": "^6.10.0",

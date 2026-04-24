@@ -1,4 +1,4 @@
-import type { CrearCurriculumInput } from '../../domain/entities/Curriculum.js';
+import type { ContenidoCurriculumInput } from '../../domain/entities/Curriculum.js';
 
 export interface ArchivoBuffer {
   contenido: Buffer;
@@ -6,7 +6,7 @@ export interface ArchivoBuffer {
   nombreOriginal: string;
 }
 
-export type DatosExtraidosCV = CrearCurriculumInput;
+export type DatosExtraidosCV = ContenidoCurriculumInput;
 
 export interface CVParser {
   parsear(archivo: ArchivoBuffer): Promise<DatosExtraidosCV>;
