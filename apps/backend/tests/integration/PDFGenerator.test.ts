@@ -1,0 +1,75 @@
+import { describe, it, expect, afterAll } from 'vitest';
+import { PuppeteerPDFGenerator } from '@infrastructure/pdf-generation/PuppeteerPDFGenerator.js';
+import { renderizarHTML } from '@infrastructure/pdf-generation/template.js';
+import {
+  ContenidoCV,
+  DatosPersonales,
+  Educacion,
+  Email,
+  Experiencia,
+  Habilidad,
+  Idioma,
+} from '@domain/value-objects/index.js';
+
+function contenidoEjemplo(): ContenidoCV {
+  return ContenidoCV.crear({
+    datosPersonales: DatosPersonales.crear({
+      nombreCompleto: 'Edgar <Matos>',
+      email: Email.crear('matos@example.com'),
+      telefono: '+57 300 0000000',
+      ubicacion: 'Cartagena, CO',
+    }),
+    experiencias: [
+      Experiencia.crear({
+        empresa: 'Acme & Co',
+        puesto: 'Backend Engineer',
+        fechaInicio: new Date('2022-01-01'),
+        fechaFin: null,
+        logros: ['Optimicé queries 40%', 'Migré servicio a TypeScript'],
+      }),
+    ],
+    educacion: [
+      Educacion.crear({
+        institucion: 'Universidad de Cartagena',
+        titulo: 'Ingeniería de Sistemas',
+        fechaInicio: new Date('2014-01-01'),
+        fechaFin: new Date('2019-01-01'),
+      }),
+    ],
+    habilidades: [Habilidad.crear('TypeScript', 'avanzado')],
+    idiomas: [Idioma.crear('Inglés', 'B2')],
+    certificaciones: [],
+  });
+}
+
+describe('renderizarHTML (template)', () => {
+  it('escapa caracteres HTML peligrosos', () => {
+    const html = renderizarHTML(contenidoEjemplo());
+    expect(html).toContain('Edgar &lt;Matos&gt;');
+    expect(html).toContain('Acme &amp; Co');
+    expect(html).not.toContain('<script>');
+  });
+
+  it('omite secciones vacías', () => {
+    const html = renderizarHTML(contenidoEjemplo());
+    expect(html).not.toContain('<h2>Certificaciones</h2>');
+  });
+});
+
+describe('PuppeteerPDFGenerator', () => {
+  const ejecutar = process.env.SKIP_PUPPETEER ? it.skip : it;
+  const generador = new PuppeteerPDFGenerator();
+  afterAll(async () => {
+    await generador.cerrar();
+  });
+
+  ejecutar(
+    'genera un Buffer PDF válido (firma %PDF)',
+    async () => {
+      const buffer = await generador.generarDesdeCV(contenidoEjemplo());
+      expect(buffer.byteLength).toBeGreaterThan(1000);
+      expect(buffer.slice(0, 4).toString('ascii')).toBe('%PDF');
+    },
+    60_000,
+  );
+});
