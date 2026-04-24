@@ -8,13 +8,13 @@ const fechaEnero = new Date('2026-01-15T10:00:00Z');
 const fechaFebrero = new Date('2026-02-01T10:00:00Z');
 
 function nuevoUsuario(overrides: { limite?: number; nombre?: string } = {}): Usuario {
+  const base = {
+    email,
+    nombre: overrides.nombre ?? 'Matos Rodríguez',
+    passwordHash: 'hash:xxx',
+  };
   return Usuario.crear(
-    {
-      email,
-      nombre: overrides.nombre ?? 'Matos Rodríguez',
-      passwordHash: 'hash:xxx',
-      limiteUsoMensual: overrides.limite,
-    },
+    overrides.limite === undefined ? base : { ...base, limiteUsoMensual: overrides.limite },
     fechaEnero,
   );
 }
