@@ -1,4 +1,4 @@
-import { contenidoCVDesdeJSON } from '../contenidoCVDesdeJSON.js';
+import { ContenidoCVCodec } from '../ContenidoCVCodec.js';
 import { construirPromptUsuario, PROMPT_SISTEMA } from '../promptCV.js';
 import type { AIProvider, OptimizarCVInput } from '../../../application/ports/AIProvider.js';
 import type { ContenidoCV } from '../../../domain/value-objects/ContenidoCV.js';
@@ -37,6 +37,6 @@ export class OpenAIProvider implements AIProvider {
     if (!contenido) {
       throw new Error('OpenAIProvider: respuesta vacía del modelo.');
     }
-    return contenidoCVDesdeJSON(JSON.parse(contenido));
+    return ContenidoCVCodec.fromJSON(JSON.parse(contenido));
   }
 }

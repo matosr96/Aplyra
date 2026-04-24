@@ -1,3 +1,4 @@
+import { ContenidoCVCodec } from './ContenidoCVCodec.js';
 import type { OptimizarCVInput } from '../../application/ports/AIProvider.js';
 
 export const PROMPT_SISTEMA = `Eres un experto en optimización de CVs para sistemas ATS.
@@ -29,43 +30,9 @@ export function construirPromptUsuario(input: OptimizarCVInput): string {
     `KEYWORDS OBJETIVO: ${input.keywordsObjetivo.join(', ')}`,
     '',
     'CV ORIGINAL (JSON):',
-    JSON.stringify(serializarCV(input.curriculumOriginal), null, 2),
+    JSON.stringify(ContenidoCVCodec.toJSON(input.curriculumOriginal), null, 2),
     '',
     'DESCRIPCIÓN DE LA OFERTA:',
     input.descripcionOferta,
   ].join('\n');
-}
-
-function serializarCV(cv: OptimizarCVInput['curriculumOriginal']): unknown {
-  return {
-    datosPersonales: {
-      nombreCompleto: cv.datosPersonales.nombreCompleto,
-      email: cv.datosPersonales.email.valor(),
-      telefono: cv.datosPersonales.telefono,
-      ubicacion: cv.datosPersonales.ubicacion,
-      linkedin: cv.datosPersonales.linkedin,
-      github: cv.datosPersonales.github,
-      portfolio: cv.datosPersonales.portfolio,
-    },
-    experiencias: cv.experiencias.map((e) => ({
-      empresa: e.empresa,
-      puesto: e.puesto,
-      fechaInicio: e.fechaInicio.toISOString(),
-      fechaFin: e.fechaFin?.toISOString() ?? null,
-      logros: [...e.logros],
-    })),
-    educacion: cv.educacion.map((e) => ({
-      institucion: e.institucion,
-      titulo: e.titulo,
-      fechaInicio: e.fechaInicio.toISOString(),
-      fechaFin: e.fechaFin?.toISOString() ?? null,
-    })),
-    habilidades: cv.habilidades.map((h) => ({ nombre: h.nombre, nivel: h.nivel })),
-    idiomas: cv.idiomas.map((i) => ({ nombre: i.nombre, nivel: i.nivel })),
-    certificaciones: cv.certificaciones.map((c) => ({
-      nombre: c.nombre,
-      emisor: c.emisor,
-      fecha: c.fecha.toISOString(),
-    })),
-  };
 }

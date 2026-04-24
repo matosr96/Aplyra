@@ -1,4 +1,4 @@
-import { contenidoCVDesdeJSON } from '../contenidoCVDesdeJSON.js';
+import { ContenidoCVCodec } from '../ContenidoCVCodec.js';
 import { construirPromptUsuario, PROMPT_SISTEMA } from '../promptCV.js';
 import type { AIProvider, OptimizarCVInput } from '../../../application/ports/AIProvider.js';
 import type { ContenidoCV } from '../../../domain/value-objects/ContenidoCV.js';
@@ -27,6 +27,6 @@ export class GeminiProvider implements AIProvider {
     if (!texto) {
       throw new Error('GeminiProvider: respuesta vacía del modelo.');
     }
-    return contenidoCVDesdeJSON(JSON.parse(texto));
+    return ContenidoCVCodec.fromJSON(JSON.parse(texto));
   }
 }
