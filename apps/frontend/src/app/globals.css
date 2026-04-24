@@ -3,10 +3,45 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
 }
 
 html,
 body {
   height: 100%;
+}
+
+body {
+  font-feature-settings:
+    'cv11',
+    'ss01',
+    'ss03',
+    'cv02';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Selection */
+::selection {
+  background: #c2a56d;
+  color: #1b2a37;
+}
+
+/* Scrollbar (sutil) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(84, 122, 149, 0.35);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(84, 122, 149, 0.55);
+  background-clip: padding-box;
+  border: 2px solid transparent;
 }

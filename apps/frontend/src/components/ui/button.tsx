@@ -1,23 +1,24 @@
 import { forwardRef, type ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
-type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'gold';
 type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-indigo-600 text-white hover:bg-indigo-500 focus-visible:ring-indigo-400',
-  secondary:
-    'bg-neutral-200 text-neutral-900 hover:bg-neutral-300 dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-700',
+  primary:
+    'bg-brand text-white shadow-sm hover:bg-brand-deep hover:-translate-y-px hover:shadow-md focus-visible:ring-brand/50',
+  secondary: 'bg-surface-strong text-ink hover:bg-surface-strong/80 focus-visible:ring-brand/40',
   outline:
-    'border border-neutral-300 bg-transparent hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800',
-  ghost: 'bg-transparent hover:bg-neutral-100 dark:hover:bg-neutral-800',
-  danger: 'bg-rose-600 text-white hover:bg-rose-500 focus-visible:ring-rose-400',
+    'border border-ink/15 bg-white/60 text-ink backdrop-blur hover:border-brand hover:text-brand-deep focus-visible:ring-brand/40',
+  ghost: 'text-ink hover:bg-surface-strong/70 focus-visible:ring-brand/40',
+  danger: 'bg-rose-600 text-white hover:bg-rose-500 shadow-sm focus-visible:ring-rose-300',
+  gold: 'bg-gold text-brand-ink shadow-sm hover:bg-gold-deep hover:-translate-y-px hover:shadow-md focus-visible:ring-gold/50',
 };
 
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-3 text-sm',
-  md: 'h-10 px-4 text-sm',
-  lg: 'h-12 px-6 text-base',
+  sm: 'h-8 px-3 text-sm rounded-md',
+  md: 'h-10 px-4 text-sm rounded-lg',
+  lg: 'h-12 px-6 text-base rounded-xl',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -33,7 +34,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     <button
       ref={ref}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0',
         variants[variant],
         sizes[size],
         className,

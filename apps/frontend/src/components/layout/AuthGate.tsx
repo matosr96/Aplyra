@@ -14,8 +14,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (cargando || !usuario) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-neutral-500">
-        Cargando…
+      <div className="flex min-h-screen items-center justify-center bg-surface">
+        <div className="flex items-center gap-3 text-ink-muted">
+          <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-brand" />
+          <span className="text-sm">Cargando…</span>
+        </div>
       </div>
     );
   }

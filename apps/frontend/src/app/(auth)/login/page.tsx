@@ -46,57 +46,76 @@ export default function LoginPage() {
   );
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Iniciar sesión</CardTitle>
-          <CardDescription>Accede a tu cuenta de Aplyra.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <GoogleSignInButton onCredencial={onGoogleCredencial} text="signin_with" />
+    <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-hero-glow" />
 
-          <div className="flex items-center gap-3">
-            <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
-            <span className="text-xs uppercase text-neutral-500">o</span>
-            <div className="h-px flex-1 bg-neutral-200 dark:bg-neutral-700" />
-          </div>
+      <div className="w-full max-w-md animate-fade-up">
+        <Link
+          href="/"
+          className="mb-6 flex items-center justify-center gap-2 text-ink-muted transition-colors hover:text-ink"
+        >
+          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-xs font-bold text-white">
+            A
+          </span>
+          <span className="font-display text-xl font-semibold text-ink">Aplyra</span>
+        </Link>
 
-          <form onSubmit={onSubmit} className="space-y-4">
-            <div>
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-              />
+        <Card>
+          <CardHeader>
+            <CardTitle>Bienvenido de vuelta</CardTitle>
+            <CardDescription>Accede a tu cuenta para optimizar tu próximo CV.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <GoogleSignInButton onCredencial={onGoogleCredencial} text="signin_with" />
+
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-ink/10" />
+              <span className="text-xs uppercase tracking-wider text-ink-muted">o con email</span>
+              <div className="h-px flex-1 bg-ink/10" />
             </div>
-            <div>
-              <Label htmlFor="password">Contraseña</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-              />
-            </div>
-            {error && <p className="text-sm text-rose-600">{error}</p>}
-            <Button type="submit" disabled={enviando} className="w-full">
-              {enviando ? 'Entrando…' : 'Entrar'}
-            </Button>
-          </form>
-          <p className="mt-4 text-center text-sm text-neutral-600 dark:text-neutral-400">
-            ¿No tienes cuenta?{' '}
-            <Link href="/register" className="font-medium text-indigo-600 hover:underline">
-              Regístrate
-            </Link>
-          </p>
-        </CardContent>
-      </Card>
+
+            <form onSubmit={onSubmit} className="space-y-4">
+              <div>
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  autoComplete="email"
+                />
+              </div>
+              <div>
+                <Label htmlFor="password">Contraseña</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  autoComplete="current-password"
+                />
+              </div>
+              {error && (
+                <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-inset ring-rose-200">
+                  {error}
+                </p>
+              )}
+              <Button type="submit" disabled={enviando} className="w-full">
+                {enviando ? 'Entrando…' : 'Entrar'}
+              </Button>
+            </form>
+
+            <p className="text-center text-sm text-ink-muted">
+              ¿No tienes cuenta?{' '}
+              <Link href="/register" className="font-medium text-brand-deep hover:underline">
+                Regístrate gratis
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      </div>
     </main>
   );
 }

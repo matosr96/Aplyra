@@ -107,8 +107,11 @@ export default function CrearCurriculumPage() {
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       <header>
-        <h1 className="text-2xl font-bold">Nuevo CV manual</h1>
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        <p className="text-sm font-medium uppercase tracking-wider text-brand">Nuevo CV</p>
+        <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">
+          Crear CV manual
+        </h1>
+        <p className="mt-2 text-ink-soft">
           Llena al menos los datos personales y una experiencia o educación.
         </p>
       </header>
@@ -263,7 +266,7 @@ export default function CrearCurriculumPage() {
             <select
               value={skillNivel}
               onChange={(e) => setSkillNivel(e.target.value as Skill['nivel'])}
-              className="rounded-md border border-neutral-300 bg-white px-3 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="rounded-lg border border-ink/15 bg-white px-3 py-2 text-sm text-ink shadow-inner-soft focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
             >
               {NIVELES.map((n) => (
                 <option key={n} value={n}>
@@ -278,7 +281,11 @@ export default function CrearCurriculumPage() {
         </CardContent>
       </Card>
 
-      {error && <p className="text-sm text-rose-600">{error}</p>}
+      {error && (
+        <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-inset ring-rose-200">
+          {error}
+        </p>
+      )}
 
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={() => router.back()}>

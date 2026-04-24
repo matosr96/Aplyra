@@ -42,6 +42,37 @@ function tonoScore(score: number): 'danger' | 'warning' | 'success' {
   return 'success';
 }
 
+function ScoreCircular({ valor }: { valor: number }) {
+  const radio = 56;
+  const circ = 2 * Math.PI * radio;
+  const offset = circ - (valor / 100) * circ;
+  const tono = tonoScore(valor);
+  const color = tono === 'success' ? '#059669' : tono === 'warning' ? '#d97706' : '#dc2626';
+  return (
+    <div className="relative grid h-32 w-32 place-items-center">
+      <svg className="h-32 w-32 -rotate-90">
+        <circle cx="64" cy="64" r={radio} stroke="#E8EDF2" strokeWidth="10" fill="none" />
+        <circle
+          cx="64"
+          cy="64"
+          r={radio}
+          stroke={color}
+          strokeWidth="10"
+          fill="none"
+          strokeDasharray={circ}
+          strokeDashoffset={offset}
+          strokeLinecap="round"
+          style={{ transition: 'stroke-dashoffset 0.6s ease-out' }}
+        />
+      </svg>
+      <div className="absolute text-center">
+        <div className="font-display text-3xl font-semibold text-ink">{Math.round(valor)}</div>
+        <div className="text-[10px] uppercase tracking-wider text-ink-muted">Score</div>
+      </div>
+    </div>
+  );
+}
+
 export default function OptimizarPage() {
   const [cvs, setCvs] = useState<ItemCV[]>([]);
   const [curriculumId, setCurriculumId] = useState('');
@@ -119,23 +150,31 @@ export default function OptimizarPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <header>
-        <h1 className="text-2xl font-bold">Optimizar CV</h1>
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        <p className="text-sm font-medium uppercase tracking-wider text-brand">Optimizar</p>
+        <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">
+          Adapta tu CV a una oferta
+        </h1>
+        <p className="mt-2 text-ink-soft">
           Selecciona un CV, pega la descripción de la oferta y genera la versión optimizada.
         </p>
       </header>
 
       <Card>
         <CardHeader>
-          <CardTitle>1 · Selección</CardTitle>
+          <CardTitle>
+            <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand-deep">
+              1
+            </span>
+            Selección
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
             <Label htmlFor="cv">Tu CV</Label>
             {cvs.length === 0 ? (
-              <p className="text-sm text-neutral-500">
+              <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-inset ring-amber-200">
                 No tienes CVs todavía. Crea uno en &quot;Mis CVs&quot;.
               </p>
             ) : (
@@ -143,7 +182,7 @@ export default function OptimizarPage() {
                 id="cv"
                 value={curriculumId}
                 onChange={(e) => setCurriculumId(e.target.value)}
-                className="w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                className="w-full rounded-lg border border-ink/15 bg-white px-3.5 py-2.5 text-sm text-ink shadow-inner-soft focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
               >
                 {cvs.map((cv) => (
                   <option key={cv.curriculumId} value={cv.curriculumId}>
@@ -168,16 +207,20 @@ export default function OptimizarPage() {
             </div>
           </div>
           <div>
-            <Label htmlFor="desc">Descripción de la oferta (mínimo 100 palabras)</Label>
+            <Label htmlFor="desc">Descripción de la oferta</Label>
             <Textarea
               id="desc"
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               rows={10}
+              placeholder="Pega aquí la descripción completa del puesto. Mínimo 100 palabras."
             />
-            <p className="mt-1 text-xs text-neutral-500">
-              {palabras} palabras {palabras < 100 && '· faltan ' + (100 - palabras)}
-            </p>
+            <div className="mt-1.5 flex items-center justify-between text-xs">
+              <span className="text-ink-muted">Mínimo 100 palabras</span>
+              <span className={palabras < 100 ? 'text-amber-700' : 'text-emerald-700'}>
+                {palabras} palabras
+              </span>
+            </div>
           </div>
           <Button
             onClick={() => void crearOfertaYAnalizar()}
@@ -189,25 +232,41 @@ export default function OptimizarPage() {
       </Card>
 
       {analisis && (
-        <Card>
+        <Card className="animate-fade-up">
           <CardHeader>
-            <CardTitle>2 · Análisis previo</CardTitle>
+            <CardTitle>
+              <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand-deep">
+                2
+              </span>
+              Análisis previo
+            </CardTitle>
             <CardDescription>Antes de gastar un crédito de optimización.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center gap-4">
-              <div className="text-5xl font-bold">{Math.round(analisis.score)}</div>
-              <div className="text-sm">
-                <Badge tono={tonoScore(analisis.score)}>Score actual</Badge>
-                <p className="mt-1 text-neutral-600 dark:text-neutral-400">de 100</p>
+          <CardContent className="space-y-6">
+            <div className="flex items-center gap-6">
+              <ScoreCircular valor={analisis.score} />
+              <div className="flex-1">
+                <Badge tono={tonoScore(analisis.score)}>
+                  {analisis.score < 40
+                    ? 'Match bajo'
+                    : analisis.score < 70
+                      ? 'Match medio'
+                      : 'Match alto'}
+                </Badge>
+                <p className="mt-2 text-sm text-ink-soft">
+                  {analisis.keywordsEncontradas.length} de{' '}
+                  {analisis.keywordsEncontradas.length + analisis.keywordsFaltantes.length} keywords
+                  encontradas en tu CV.
+                </p>
               </div>
             </div>
-            <div className="grid gap-4 md:grid-cols-2">
+
+            <div className="grid gap-5 md:grid-cols-2">
               <div>
-                <h3 className="mb-2 text-sm font-semibold text-emerald-700">
-                  Keywords encontradas ({analisis.keywordsEncontradas.length})
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
+                  ✓ Encontradas ({analisis.keywordsEncontradas.length})
                 </h3>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {analisis.keywordsEncontradas.map((k) => (
                     <Badge key={k} tono="success">
                       {k}
@@ -216,10 +275,10 @@ export default function OptimizarPage() {
                 </div>
               </div>
               <div>
-                <h3 className="mb-2 text-sm font-semibold text-rose-700">
-                  Keywords faltantes ({analisis.keywordsFaltantes.length})
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-amber-700">
+                  ✗ Faltantes ({analisis.keywordsFaltantes.length})
                 </h3>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1.5">
                   {analisis.keywordsFaltantes.map((k) => (
                     <Badge key={k} tono="warning">
                       {k}
@@ -228,41 +287,54 @@ export default function OptimizarPage() {
                 </div>
               </div>
             </div>
-            <Button onClick={() => void generar()} disabled={loading !== null}>
-              {loading === 'generar' ? 'Generando…' : 'Generar versión optimizada (usa 1 crédito)'}
+            <Button onClick={() => void generar()} disabled={loading !== null} variant="gold">
+              {loading === 'generar' ? 'Generando…' : 'Generar versión optimizada (1 crédito)'}
             </Button>
           </CardContent>
         </Card>
       )}
 
       {resultado && (
-        <Card>
-          <CardHeader>
-            <CardTitle>3 · Resultado</CardTitle>
-            <CardDescription>
+        <Card className="animate-fade-up bg-brand text-white">
+          <CardHeader className="border-white/10">
+            <CardTitle className="text-white">
+              <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white">
+                3
+              </span>
+              Resultado
+            </CardTitle>
+            <CardDescription className="text-white/70">
               Mejora de {resultado.mejoraPct.toFixed(1)}% sobre el score original.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center gap-6">
+          <CardContent className="space-y-6">
+            <div className="flex items-center justify-around gap-6 rounded-xl bg-white/5 p-6">
               <div className="text-center">
-                <p className="text-xs uppercase text-neutral-500">Original</p>
-                <p className="text-3xl font-bold">{Math.round(resultado.scoreOriginal)}</p>
+                <p className="text-xs uppercase tracking-wider text-white/60">Antes</p>
+                <p className="font-display text-4xl font-semibold">
+                  {Math.round(resultado.scoreOriginal)}
+                </p>
               </div>
-              <div className="text-2xl text-neutral-400">→</div>
+              <div className="font-display text-3xl text-gold">→</div>
               <div className="text-center">
-                <p className="text-xs uppercase text-neutral-500">Optimizado</p>
-                <p className="text-3xl font-bold text-emerald-600">
+                <p className="text-xs uppercase tracking-wider text-white/60">Después</p>
+                <p className="font-display text-5xl font-semibold text-gold">
                   {Math.round(resultado.scoreOptimizado)}
                 </p>
               </div>
             </div>
-            <Button onClick={() => void descargar()}>Descargar PDF</Button>
+            <Button onClick={() => void descargar()} variant="gold" className="w-full">
+              Descargar PDF
+            </Button>
           </CardContent>
         </Card>
       )}
 
-      {error && <p className="text-sm text-rose-600">{error}</p>}
+      {error && (
+        <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-inset ring-rose-200">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
