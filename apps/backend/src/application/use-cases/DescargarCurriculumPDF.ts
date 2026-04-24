@@ -1,7 +1,7 @@
 import { CurriculumNoEncontradoError } from '../../domain/errors/CurriculumNoEncontradoError.js';
 import { CurriculumOptimizadoId } from '../../domain/value-objects/CurriculumOptimizadoId.js';
-import { NoAutorizadoError } from '../../domain/errors/NoAutorizadoError.js';
 import { UsuarioId } from '../../domain/value-objects/UsuarioId.js';
+import { asegurarPropietario } from '../policies/autorizar.js';
 import type { CurriculumOptimizadoRepository } from '../ports/CurriculumOptimizadoRepository.js';
 import type { PDFGenerator } from '../ports/PDFGenerator.js';
 
@@ -17,12 +17,13 @@ export class DescargarCurriculumPDF {
   ) {}
 
   async ejecutar(input: DescargarCurriculumPDFInput): Promise<Buffer> {
-    const usuarioId = UsuarioId.desdeString(input.usuarioId);
-    const cv = await this.optimizados.buscarPorId(
-      CurriculumOptimizadoId.desdeString(input.curriculumOptimizadoId),
+    const cv = asegurarPropietario(
+      await this.optimizados.buscarPorId(
+        CurriculumOptimizadoId.desdeString(input.curriculumOptimizadoId),
+      ),
+      UsuarioId.desdeString(input.usuarioId),
+      () => new CurriculumNoEncontradoError(input.curriculumOptimizadoId),
     );
-    if (!cv) throw new CurriculumNoEncontradoError(input.curriculumOptimizadoId);
-    if (!cv.usuarioId.equals(usuarioId)) throw new NoAutorizadoError();
     return this.pdf.generarDesdeCV(cv.contenidoOptimizado);
   }
 }

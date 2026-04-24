@@ -1,8 +1,8 @@
 import { CurriculumNoEncontradoError } from '../../domain/errors/CurriculumNoEncontradoError.js';
 import { CurriculumId } from '../../domain/value-objects/CurriculumId.js';
 import { OfertaId } from '../../domain/value-objects/OfertaId.js';
-import { NoAutorizadoError } from '../../domain/errors/NoAutorizadoError.js';
 import { UsuarioId } from '../../domain/value-objects/UsuarioId.js';
+import { asegurarPropietario } from '../policies/autorizar.js';
 import type { CalculadorDeMatch } from '../../domain/services/contratos.js';
 import type { CurriculumRepository } from '../ports/CurriculumRepository.js';
 import type { OfertaTrabajoRepository } from '../ports/OfertaTrabajoRepository.js';
@@ -29,13 +29,16 @@ export class AnalizarMatch {
 
   async ejecutar(input: AnalizarMatchInput): Promise<AnalizarMatchOutput> {
     const usuarioId = UsuarioId.desdeString(input.usuarioId);
-    const cv = await this.curriculums.buscarPorId(CurriculumId.desdeString(input.curriculumId));
-    if (!cv) throw new CurriculumNoEncontradoError(input.curriculumId);
-    if (!cv.usuarioId.equals(usuarioId)) throw new NoAutorizadoError();
-
-    const oferta = await this.ofertas.buscarPorId(OfertaId.desdeString(input.ofertaId));
-    if (!oferta) throw new CurriculumNoEncontradoError(input.ofertaId);
-    if (!oferta.usuarioId.equals(usuarioId)) throw new NoAutorizadoError();
+    const cv = asegurarPropietario(
+      await this.curriculums.buscarPorId(CurriculumId.desdeString(input.curriculumId)),
+      usuarioId,
+      () => new CurriculumNoEncontradoError(input.curriculumId),
+    );
+    const oferta = asegurarPropietario(
+      await this.ofertas.buscarPorId(OfertaId.desdeString(input.ofertaId)),
+      usuarioId,
+      () => new CurriculumNoEncontradoError(input.ofertaId),
+    );
 
     const analisis = this.calculador.calcular(cv, oferta);
     return {

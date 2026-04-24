@@ -2,11 +2,11 @@ import { ContenidoCV } from '../../domain/value-objects/ContenidoCV.js';
 import { CurriculumOptimizado } from '../../domain/entities/CurriculumOptimizado.js';
 import { CurriculumNoEncontradoError } from '../../domain/errors/CurriculumNoEncontradoError.js';
 import { LimiteUsoExcedidoError } from '../../domain/errors/LimiteUsoExcedidoError.js';
-import { NoAutorizadoError } from '../../domain/errors/NoAutorizadoError.js';
 import { UsuarioNoEncontradoError } from '../../domain/errors/UsuarioNoEncontradoError.js';
 import { CurriculumId } from '../../domain/value-objects/CurriculumId.js';
 import { OfertaId } from '../../domain/value-objects/OfertaId.js';
 import { UsuarioId } from '../../domain/value-objects/UsuarioId.js';
+import { asegurarPropietario } from '../policies/autorizar.js';
 import type { CalculadorMatch } from '../../domain/services/CalculadorMatch.js';
 import type { ValidadorDeIntegridad } from '../../domain/services/contratos.js';
 import type { AIProvider, IdiomaCV } from '../ports/AIProvider.js';
@@ -51,13 +51,16 @@ export class GenerarCurriculumOptimizado {
       throw new LimiteUsoExcedidoError(usuario.usosMesActual, usuario.limiteUsoMensual);
     }
 
-    const cv = await this.curriculums.buscarPorId(CurriculumId.desdeString(input.curriculumId));
-    if (!cv) throw new CurriculumNoEncontradoError(input.curriculumId);
-    if (!cv.usuarioId.equals(usuarioId)) throw new NoAutorizadoError();
-
-    const oferta = await this.ofertas.buscarPorId(OfertaId.desdeString(input.ofertaId));
-    if (!oferta) throw new CurriculumNoEncontradoError(input.ofertaId);
-    if (!oferta.usuarioId.equals(usuarioId)) throw new NoAutorizadoError();
+    const cv = asegurarPropietario(
+      await this.curriculums.buscarPorId(CurriculumId.desdeString(input.curriculumId)),
+      usuarioId,
+      () => new CurriculumNoEncontradoError(input.curriculumId),
+    );
+    const oferta = asegurarPropietario(
+      await this.ofertas.buscarPorId(OfertaId.desdeString(input.ofertaId)),
+      usuarioId,
+      () => new CurriculumNoEncontradoError(input.ofertaId),
+    );
 
     const analisisOriginal = this.calculador.calcular(cv, oferta);
 
