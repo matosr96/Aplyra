@@ -17,15 +17,15 @@ export abstract class EntityId<Marca extends string> {
   equals(otro: EntityId<Marca>): boolean {
     return this._marca === otro._marca && this._valor === otro._valor;
   }
+}
 
-  protected static validar(tipoId: string, valor: string): string {
-    if (typeof valor !== 'string' || !esUuid(valor) || versionUuid(valor) !== 4) {
-      throw new IdInvalidoError(tipoId, String(valor));
-    }
-    return valor;
-  }
+export function nuevoUuidV4(): string {
+  return generarUuid();
+}
 
-  protected static nuevoValor(): string {
-    return generarUuid();
+export function validarUuidV4(tipoId: string, valor: unknown): string {
+  if (typeof valor !== 'string' || !esUuid(valor) || versionUuid(valor) !== 4) {
+    throw new IdInvalidoError(tipoId, String(valor));
   }
+  return valor;
 }

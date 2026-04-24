@@ -1,15 +1,17 @@
-import { EntityId } from './EntityId.js';
+import { EntityId, nuevoUuidV4, validarUuidV4 } from './EntityId.js';
 
-export class CurriculumOptimizadoId extends EntityId<'CurriculumOptimizadoId'> {
+const TIPO = 'CurriculumOptimizadoId';
+
+export class CurriculumOptimizadoId extends EntityId<typeof TIPO> {
   private constructor(valor: string) {
-    super('CurriculumOptimizadoId', valor);
+    super(TIPO, valor);
   }
 
   static generar(): CurriculumOptimizadoId {
-    return new CurriculumOptimizadoId(EntityId['nuevoValor']());
+    return new CurriculumOptimizadoId(nuevoUuidV4());
   }
 
   static desdeString(valor: string): CurriculumOptimizadoId {
-    return new CurriculumOptimizadoId(EntityId['validar']('CurriculumOptimizadoId', valor));
+    return new CurriculumOptimizadoId(validarUuidV4(TIPO, valor));
   }
 }

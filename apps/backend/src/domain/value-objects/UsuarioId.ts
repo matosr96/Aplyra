@@ -1,15 +1,17 @@
-import { EntityId } from './EntityId.js';
+import { EntityId, nuevoUuidV4, validarUuidV4 } from './EntityId.js';
 
-export class UsuarioId extends EntityId<'UsuarioId'> {
+const TIPO = 'UsuarioId';
+
+export class UsuarioId extends EntityId<typeof TIPO> {
   private constructor(valor: string) {
-    super('UsuarioId', valor);
+    super(TIPO, valor);
   }
 
   static generar(): UsuarioId {
-    return new UsuarioId(EntityId['nuevoValor']());
+    return new UsuarioId(nuevoUuidV4());
   }
 
   static desdeString(valor: string): UsuarioId {
-    return new UsuarioId(EntityId['validar']('UsuarioId', valor));
+    return new UsuarioId(validarUuidV4(TIPO, valor));
   }
 }
