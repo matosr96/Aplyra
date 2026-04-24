@@ -1,4 +1,4 @@
-import { Email } from '../value-objects/Email.js';
+import type { Email } from '../value-objects/Email.js';
 import { UsuarioId } from '../value-objects/UsuarioId.js';
 
 const MIN_LONGITUD_NOMBRE = 2;

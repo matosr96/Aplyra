@@ -1,4 +1,4 @@
-import { Email } from './Email.js';
+import type { Email } from './Email.js';
 
 export interface DatosPersonalesInput {
   nombreCompleto: string;

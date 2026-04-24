@@ -1,4 +1,4 @@
-import { MatchScore } from '../value-objects/MatchScore.js';
+import type { MatchScore } from '../value-objects/MatchScore.js';
 import type { CurriculumId } from '../value-objects/CurriculumId.js';
 import type { OfertaId } from '../value-objects/OfertaId.js';
 import type { Curriculum } from './Curriculum.js';
