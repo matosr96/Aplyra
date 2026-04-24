@@ -18,19 +18,7 @@ export class AuthController {
   };
 
   yo = async (req: FastifyRequest, reply: FastifyReply): Promise<void> => {
-    const usuario = await this.container.usuarios.buscarPorId(
-      this.container.tokens.verificar(req.headers.authorization!.slice('Bearer '.length))!,
-    );
-    if (!usuario) {
-      reply.code(404).send({ error: { codigo: 'USUARIO_NO_ENCONTRADO', mensaje: 'No existe.' } });
-      return;
-    }
-    reply.send({
-      id: usuario.id.valor(),
-      email: usuario.email.valor(),
-      nombre: usuario.nombre,
-      usosMesActual: usuario.usosMesActual,
-      limiteMensual: usuario.limiteUsoMensual,
-    });
+    const out = await this.container.obtenerUsuarioActual.ejecutar({ usuarioId: req.usuarioId! });
+    reply.send(out);
   };
 }

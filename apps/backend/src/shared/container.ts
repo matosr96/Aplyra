@@ -16,6 +16,7 @@ import { ListarHistorialCurriculums } from '../application/use-cases/ListarHisto
 import { ListarOfertas } from '../application/use-cases/ListarOfertas.js';
 import { ObtenerCurriculum } from '../application/use-cases/ObtenerCurriculum.js';
 import { ObtenerCurriculumOptimizado } from '../application/use-cases/ObtenerCurriculumOptimizado.js';
+import { ObtenerUsuarioActual } from '../application/use-cases/ObtenerUsuarioActual.js';
 import { RegistrarUsuario } from '../application/use-cases/RegistrarUsuario.js';
 import { SubirCurriculum } from '../application/use-cases/SubirCurriculum.js';
 import { GeminiProvider } from '../infrastructure/ai/gemini/GeminiProvider.js';
@@ -59,6 +60,7 @@ export interface ContainerDeps {
 export interface Container {
   registrarUsuario: RegistrarUsuario;
   autenticarUsuario: AutenticarUsuario;
+  obtenerUsuarioActual: ObtenerUsuarioActual;
   subirCurriculum: SubirCurriculum;
   crearCurriculumManual: CrearCurriculumManual;
   listarCurriculums: ListarCurriculums;
@@ -90,6 +92,7 @@ export function crearContainer(deps: ContainerDeps): Container {
     usuarios: deps.usuarios,
     registrarUsuario: new RegistrarUsuario(deps.usuarios, deps.hasher),
     autenticarUsuario: new AutenticarUsuario(deps.usuarios, deps.hasher, deps.tokens),
+    obtenerUsuarioActual: new ObtenerUsuarioActual(deps.usuarios),
     subirCurriculum: new SubirCurriculum(deps.usuarios, deps.curriculums, deps.parser),
     crearCurriculumManual: new CrearCurriculumManual(deps.usuarios, deps.curriculums),
     listarCurriculums: new ListarCurriculums(deps.curriculums),
