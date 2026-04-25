@@ -2,7 +2,6 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import { authRoutes } from './routes/authRoutes.js';
-import { curriculumRoutes } from './routes/curriculumRoutes.js';
 import { optimizacionRoutes } from './routes/optimizacionRoutes.js';
 import { registrarErrorHandler } from './middlewares/errorHandler.js';
 import { crearContainerProductivo, type Container } from '../../shared/container.js';
@@ -30,7 +29,6 @@ export async function buildApp({ container, env }: BuildAppOptions): Promise<Fas
   }));
 
   await app.register(authRoutes, { prefix: env.API_PREFIX, container });
-  await app.register(curriculumRoutes, { prefix: env.API_PREFIX, container });
   await app.register(optimizacionRoutes, { prefix: env.API_PREFIX, container });
 
   return app;

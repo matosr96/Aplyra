@@ -7,19 +7,17 @@ import { AnalizarMatch } from '../application/use-cases/AnalizarMatch.js';
 import { AutenticarConGoogle } from '../application/use-cases/AutenticarConGoogle.js';
 import { AutenticarUsuario } from '../application/use-cases/AutenticarUsuario.js';
 import { ConsultarLimiteUso } from '../application/use-cases/ConsultarLimiteUso.js';
-import { CrearCurriculumManual } from '../application/use-cases/CrearCurriculumManual.js';
 import { CrearOferta } from '../application/use-cases/CrearOferta.js';
 import { DescargarCurriculumPDF } from '../application/use-cases/DescargarCurriculumPDF.js';
-import { EliminarCurriculum } from '../application/use-cases/EliminarCurriculum.js';
 import { GenerarCurriculumOptimizado } from '../application/use-cases/GenerarCurriculumOptimizado.js';
-import { ListarCurriculums } from '../application/use-cases/ListarCurriculums.js';
+import { GuardarPerfil } from '../application/use-cases/GuardarPerfil.js';
+import { ImportarCVDesdeArchivo } from '../application/use-cases/ImportarCVDesdeArchivo.js';
 import { ListarHistorialCurriculums } from '../application/use-cases/ListarHistorialCurriculums.js';
 import { ListarOfertas } from '../application/use-cases/ListarOfertas.js';
-import { ObtenerCurriculum } from '../application/use-cases/ObtenerCurriculum.js';
 import { ObtenerCurriculumOptimizado } from '../application/use-cases/ObtenerCurriculumOptimizado.js';
+import { ObtenerPerfil } from '../application/use-cases/ObtenerPerfil.js';
 import { ObtenerUsuarioActual } from '../application/use-cases/ObtenerUsuarioActual.js';
 import { RegistrarUsuario } from '../application/use-cases/RegistrarUsuario.js';
-import { SubirCurriculum } from '../application/use-cases/SubirCurriculum.js';
 import { GeminiProvider } from '../infrastructure/ai/gemini/GeminiProvider.js';
 import { OpenAIProvider } from '../infrastructure/ai/openai/OpenAIProvider.js';
 import { CVParserFacade } from '../infrastructure/parsers/CVParserFacade.js';
@@ -66,11 +64,9 @@ export interface Container {
   autenticarUsuario: AutenticarUsuario;
   autenticarConGoogle: AutenticarConGoogle | null;
   obtenerUsuarioActual: ObtenerUsuarioActual;
-  subirCurriculum: SubirCurriculum;
-  crearCurriculumManual: CrearCurriculumManual;
-  listarCurriculums: ListarCurriculums;
-  obtenerCurriculum: ObtenerCurriculum;
-  eliminarCurriculum: EliminarCurriculum;
+  obtenerPerfil: ObtenerPerfil;
+  guardarPerfil: GuardarPerfil;
+  importarCVDesdeArchivo: ImportarCVDesdeArchivo;
   crearOferta: CrearOferta;
   listarOfertas: ListarOfertas;
   analizarMatch: AnalizarMatch;
@@ -101,11 +97,9 @@ export function crearContainer(deps: ContainerDeps): Container {
       ? new AutenticarConGoogle(deps.usuarios, deps.google, deps.tokens)
       : null,
     obtenerUsuarioActual: new ObtenerUsuarioActual(deps.usuarios),
-    subirCurriculum: new SubirCurriculum(deps.usuarios, deps.curriculums, deps.parser),
-    crearCurriculumManual: new CrearCurriculumManual(deps.usuarios, deps.curriculums),
-    listarCurriculums: new ListarCurriculums(deps.curriculums),
-    obtenerCurriculum: new ObtenerCurriculum(deps.curriculums),
-    eliminarCurriculum: new EliminarCurriculum(deps.curriculums),
+    obtenerPerfil: new ObtenerPerfil(deps.curriculums),
+    guardarPerfil: new GuardarPerfil(deps.usuarios, deps.curriculums),
+    importarCVDesdeArchivo: new ImportarCVDesdeArchivo(deps.parser),
     crearOferta: new CrearOferta(deps.usuarios, deps.ofertas, extractor),
     listarOfertas: new ListarOfertas(deps.ofertas),
     analizarMatch: new AnalizarMatch(deps.curriculums, deps.ofertas, calculador),

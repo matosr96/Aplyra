@@ -1,10 +1,15 @@
 export { RegistrarUsuario } from './RegistrarUsuario.js';
 export { AutenticarUsuario } from './AutenticarUsuario.js';
-export { SubirCurriculum } from './SubirCurriculum.js';
-export { CrearCurriculumManual } from './CrearCurriculumManual.js';
+export { AutenticarConGoogle } from './AutenticarConGoogle.js';
+export { ObtenerUsuarioActual } from './ObtenerUsuarioActual.js';
+export { ObtenerPerfil } from './ObtenerPerfil.js';
+export { GuardarPerfil } from './GuardarPerfil.js';
+export { ImportarCVDesdeArchivo } from './ImportarCVDesdeArchivo.js';
 export { CrearOferta } from './CrearOferta.js';
+export { ListarOfertas } from './ListarOfertas.js';
 export { AnalizarMatch } from './AnalizarMatch.js';
 export { GenerarCurriculumOptimizado } from './GenerarCurriculumOptimizado.js';
 export { ListarHistorialCurriculums } from './ListarHistorialCurriculums.js';
+export { ObtenerCurriculumOptimizado } from './ObtenerCurriculumOptimizado.js';
 export { DescargarCurriculumPDF } from './DescargarCurriculumPDF.js';
 export { ConsultarLimiteUso } from './ConsultarLimiteUso.js';
