@@ -13,8 +13,21 @@ import {
 } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input, Label, Textarea } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import {
+  LocationFields,
+  ubicacionACadena,
+  ubicacionDesdeCadena,
+  type Ubicacion,
+} from '@/components/forms/LocationFields';
+import {
+  PhoneFields,
+  telefonoACadena,
+  telefonoDesdeCadena,
+  type Telefono,
+} from '@/components/forms/PhoneFields';
 
 interface ExperienciaForm {
   empresa: string;
@@ -52,8 +65,12 @@ export default function OnboardingPage() {
   // Datos personales
   const [nombreCompleto, setNombreCompleto] = useState(usuario?.nombre ?? '');
   const [email, setEmail] = useState(usuario?.email ?? '');
-  const [telefono, setTelefono] = useState('');
-  const [ubicacion, setUbicacion] = useState('');
+  const [telefono, setTelefono] = useState<Telefono>({ indicativoPaisIso: '', numero: '' });
+  const [ubicacion, setUbicacion] = useState<Ubicacion>({
+    paisIso: '',
+    estadoIso: '',
+    ciudad: '',
+  });
   const [linkedin, setLinkedin] = useState('');
 
   // Experiencias
@@ -83,8 +100,8 @@ export default function OnboardingPage() {
         if (!p) return;
         setNombreCompleto(p.datosPersonales.nombreCompleto);
         setEmail(p.datosPersonales.email);
-        setTelefono(p.datosPersonales.telefono ?? '');
-        setUbicacion(p.datosPersonales.ubicacion ?? '');
+        setTelefono(telefonoDesdeCadena(p.datosPersonales.telefono));
+        setUbicacion(ubicacionDesdeCadena(p.datosPersonales.ubicacion));
         setLinkedin(p.datosPersonales.linkedin ?? '');
         if (p.experiencias[0]) {
           setExperiencias(
@@ -129,13 +146,15 @@ export default function OnboardingPage() {
       const expValidas = experiencias.filter((e) => e.empresa.trim() && e.puesto.trim());
       const eduValidas = educacion.filter((e) => e.institucion.trim() && e.titulo.trim());
 
+      const ubicacionStr = ubicacionACadena(ubicacion);
+      const telefonoStr = telefonoACadena(telefono);
       const body: GuardarPerfilBody = {
         titulo: 'Perfil profesional',
         datosPersonales: {
           nombreCompleto: nombreCompleto.trim(),
           email: email.trim(),
-          telefono: telefono.trim() || null,
-          ubicacion: ubicacion.trim() || null,
+          telefono: telefonoStr || null,
+          ubicacion: ubicacionStr || null,
           linkedin: linkedin.trim() || null,
           github: null,
           portfolio: null,
@@ -226,40 +245,30 @@ export default function OnboardingPage() {
           </CardHeader>
           <CardContent className="space-y-5">
             {paso === 'datos' && (
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="md:col-span-2">
-                  <Label htmlFor="nombre">Nombre completo</Label>
-                  <Input
-                    id="nombre"
-                    value={nombreCompleto}
-                    onChange={(e) => setNombreCompleto(e.target.value)}
-                  />
+              <div className="space-y-4">
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="md:col-span-2">
+                    <Label htmlFor="nombre">Nombre completo</Label>
+                    <Input
+                      id="nombre"
+                      value={nombreCompleto}
+                      onChange={(e) => setNombreCompleto(e.target.value)}
+                    />
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </div>
                 </div>
-                <div>
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="telefono">Teléfono</Label>
-                  <Input
-                    id="telefono"
-                    value={telefono}
-                    onChange={(e) => setTelefono(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="ubicacion">Ubicación</Label>
-                  <Input
-                    id="ubicacion"
-                    value={ubicacion}
-                    onChange={(e) => setUbicacion(e.target.value)}
-                  />
-                </div>
+
+                <PhoneFields valor={telefono} onChange={setTelefono} />
+                <LocationFields valor={ubicacion} onChange={setUbicacion} />
+
                 <div>
                   <Label htmlFor="linkedin">LinkedIn (opcional)</Label>
                   <Input
@@ -483,17 +492,18 @@ export default function OnboardingPage() {
                       value={skillNombre}
                       onChange={(e) => setSkillNombre(e.target.value)}
                     />
-                    <select
-                      value={skillNivel}
-                      onChange={(e) => setSkillNivel(e.target.value as NivelHabilidad)}
-                      className="rounded-lg border border-ink/15 bg-white px-3 text-sm shadow-inner-soft focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-                    >
-                      {NIVELES_HABILIDAD.map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="w-44">
+                      <Select
+                        value={skillNivel}
+                        onChange={(e) => setSkillNivel(e.target.value as NivelHabilidad)}
+                      >
+                        {NIVELES_HABILIDAD.map((n) => (
+                          <option key={n} value={n}>
+                            {n}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
                     <Button
                       type="button"
                       variant="outline"
@@ -529,17 +539,18 @@ export default function OnboardingPage() {
                       value={idiomaNombre}
                       onChange={(e) => setIdiomaNombre(e.target.value)}
                     />
-                    <select
-                      value={idiomaNivel}
-                      onChange={(e) => setIdiomaNivel(e.target.value as NivelIdioma)}
-                      className="rounded-lg border border-ink/15 bg-white px-3 text-sm shadow-inner-soft focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-                    >
-                      {NIVELES_IDIOMA.map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="w-32">
+                      <Select
+                        value={idiomaNivel}
+                        onChange={(e) => setIdiomaNivel(e.target.value as NivelIdioma)}
+                      >
+                        {NIVELES_IDIOMA.map((n) => (
+                          <option key={n} value={n}>
+                            {n}
+                          </option>
+                        ))}
+                      </Select>
+                    </div>
                     <Button
                       type="button"
                       variant="outline"
@@ -567,8 +578,8 @@ export default function OnboardingPage() {
                   </p>
                   <p className="text-ink">
                     {nombreCompleto} · {email}
-                    {telefono && ` · ${telefono}`}
-                    {ubicacion && ` · ${ubicacion}`}
+                    {telefonoACadena(telefono) && ` · ${telefonoACadena(telefono)}`}
+                    {ubicacionACadena(ubicacion) && ` · ${ubicacionACadena(ubicacion)}`}
                   </p>
                 </div>
                 <div>
