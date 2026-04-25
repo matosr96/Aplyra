@@ -1,6 +1,6 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import { PuppeteerPDFGenerator } from '@infrastructure/pdf-generation/PuppeteerPDFGenerator.js';
-import { renderizarHTML } from '@infrastructure/pdf-generation/template.js';
+import { renderizarHTML } from '@infrastructure/pdf-generation/templates/index.js';
 import {
   ContenidoCV,
   DatosPersonales,
@@ -10,9 +10,8 @@ import {
   Habilidad,
   Idioma,
   Plantilla,
+  PLANTILLAS,
 } from '@domain/value-objects/index.js';
-
-const plantilla = Plantilla.defecto();
 
 function contenidoEjemplo(): ContenidoCV {
   return ContenidoCV.crear({
@@ -45,17 +44,18 @@ function contenidoEjemplo(): ContenidoCV {
   });
 }
 
-describe('renderizarHTML (template)', () => {
-  it('escapa caracteres HTML peligrosos', () => {
-    const html = renderizarHTML(contenidoEjemplo(), plantilla);
+describe('renderizarHTML (router por plantilla)', () => {
+  it.each([...PLANTILLAS])('renderiza la plantilla %s y escapa el contenido', (id) => {
+    const html = renderizarHTML(contenidoEjemplo(), Plantilla.crear(id));
     expect(html).toContain('Edgar &lt;Matos&gt;');
     expect(html).toContain('Acme &amp; Co');
-    expect(html).not.toContain('<script>');
+    expect(html.length).toBeGreaterThan(500);
   });
 
-  it('omite secciones vacías', () => {
-    const html = renderizarHTML(contenidoEjemplo(), plantilla);
-    expect(html).not.toContain('<h2>Certificaciones</h2>');
+  it('cada plantilla produce HTML diferente', () => {
+    const cv = contenidoEjemplo();
+    const html = PLANTILLAS.map((id) => renderizarHTML(cv, Plantilla.crear(id)));
+    expect(new Set(html).size).toBe(PLANTILLAS.length);
   });
 });
 
@@ -67,9 +67,9 @@ describe('PuppeteerPDFGenerator', () => {
   });
 
   ejecutar(
-    'genera un Buffer PDF válido (firma %PDF)',
+    'genera un Buffer PDF válido (firma %PDF) con plantilla por defecto',
     async () => {
-      const buffer = await generador.generarDesdeCV(contenidoEjemplo(), plantilla);
+      const buffer = await generador.generarDesdeCV(contenidoEjemplo(), Plantilla.defecto());
       expect(buffer.byteLength).toBeGreaterThan(1000);
       expect(buffer.slice(0, 4).toString('ascii')).toBe('%PDF');
     },

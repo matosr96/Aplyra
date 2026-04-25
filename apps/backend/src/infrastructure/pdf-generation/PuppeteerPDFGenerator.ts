@@ -1,5 +1,5 @@
 import puppeteer, { type Browser } from 'puppeteer';
-import { renderizarHTML } from './template.js';
+import { renderizarHTML } from './templates/index.js';
 import type { PDFGenerator } from '../../application/ports/PDFGenerator.js';
 import type { ContenidoCV } from '../../domain/value-objects/ContenidoCV.js';
 import type { Plantilla } from '../../domain/value-objects/Plantilla.js';
