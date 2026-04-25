@@ -1,5 +1,5 @@
 import { presentarCurriculumOptimizado } from '../presenters/curriculumOptimizadoPresenter.js';
-import { analizarSchema, generarSchema } from '../schemas/curriculumSchemas.js';
+import { analizarSchema, generarSchema } from '../schemas/optimizacionSchemas.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Container } from '../../../shared/container.js';
 
@@ -10,7 +10,6 @@ export class OptimizacionController {
     const body = analizarSchema.parse(req.body);
     const out = await this.container.analizarMatch.ejecutar({
       usuarioId: req.usuarioId!,
-      curriculumId: body.curriculumId,
       ofertaId: body.ofertaId,
     });
     reply.send(out);
@@ -20,9 +19,9 @@ export class OptimizacionController {
     const body = generarSchema.parse(req.body);
     const out = await this.container.generarCurriculumOptimizado.ejecutar({
       usuarioId: req.usuarioId!,
-      curriculumId: body.curriculumId,
       ofertaId: body.ofertaId,
       ...(body.idioma && { idioma: body.idioma }),
+      ...(body.plantilla && { plantilla: body.plantilla }),
     });
     reply.code(201).send(out);
   };

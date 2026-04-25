@@ -41,7 +41,7 @@ const certificacionDTO = z.object({
   fecha: z.string().min(1),
 });
 
-export const crearCurriculumManualSchema = z.object({
+export const guardarPerfilSchema = z.object({
   titulo: z.string().min(3),
   datosPersonales: datosPersonalesDTO,
   experiencias: z.array(experienciaDTO),
@@ -51,25 +51,6 @@ export const crearCurriculumManualSchema = z.object({
   certificaciones: z.array(certificacionDTO),
 });
 
-export type CrearCurriculumManualBody = z.infer<typeof crearCurriculumManualSchema>;
+export type GuardarPerfilBody = z.infer<typeof guardarPerfilSchema>;
 
-export const subirCurriculumSchema = z.object({
-  titulo: z.string().min(3),
-});
-
-export const crearOfertaSchema = z.object({
-  titulo: z.string().min(1),
-  empresa: z.string().nullable().optional(),
-  descripcion: z.string().min(1),
-});
-
-export const analizarSchema = z.object({
-  curriculumId: z.string().min(1),
-  ofertaId: z.string().min(1),
-});
-
-export const generarSchema = z.object({
-  curriculumId: z.string().min(1),
-  ofertaId: z.string().min(1),
-  idioma: z.enum(['es', 'en']).optional(),
-});
+export const plantillaSchema = z.enum(['clasica', 'moderna', 'harvard']);

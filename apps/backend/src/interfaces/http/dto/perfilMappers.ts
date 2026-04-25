@@ -8,9 +8,9 @@ import {
   Idioma,
 } from '../../../domain/value-objects/index.js';
 import type { CrearCurriculumInput } from '../../../domain/entities/Curriculum.js';
-import type { CrearCurriculumManualBody } from '../schemas/curriculumSchemas.js';
+import type { GuardarPerfilBody } from '../schemas/perfilSchemas.js';
 
-export function aCrearCurriculumInput(body: CrearCurriculumManualBody): CrearCurriculumInput {
+export function aCrearCurriculumInput(body: GuardarPerfilBody): CrearCurriculumInput {
   const dp = body.datosPersonales;
   return {
     titulo: body.titulo,

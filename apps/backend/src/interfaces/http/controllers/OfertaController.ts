@@ -1,4 +1,4 @@
-import { crearOfertaSchema } from '../schemas/curriculumSchemas.js';
+import { crearOfertaSchema } from '../schemas/optimizacionSchemas.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Container } from '../../../shared/container.js';
 

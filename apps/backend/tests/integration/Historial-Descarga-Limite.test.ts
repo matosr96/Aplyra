@@ -92,8 +92,8 @@ describe('DescargarCurriculumPDF', () => {
       usuarioId: u.id.valor(),
       curriculumOptimizadoId: cv.id.valor(),
     });
-    expect(buffer.toString('utf-8')).toMatch(/^PDF:/);
-    expect(pdf.llamadas).toBe(1);
+    expect(buffer.toString('utf-8')).toMatch(/^PDF\[clasica\]:/);
+    expect(pdf.llamadas.length).toBe(1);
   });
 
   it('lanza NoAutorizadoError si pertenece a otro usuario', async () => {

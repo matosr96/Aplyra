@@ -10,6 +10,8 @@ import { LimiteUsoExcedidoError } from '../../../domain/errors/LimiteUsoExcedido
 import { NoAutorizadoError } from '../../../domain/errors/NoAutorizadoError.js';
 import { OfertaInsuficienteError } from '../../../domain/errors/OfertaInsuficienteError.js';
 import { PasswordInvalidaError } from '../../../domain/errors/PasswordInvalidaError.js';
+import { PerfilYaExisteError } from '../../../domain/errors/PerfilYaExisteError.js';
+import { PlantillaInvalidaError } from '../../../domain/errors/PlantillaInvalidaError.js';
 import { UsuarioNoEncontradoError } from '../../../domain/errors/UsuarioNoEncontradoError.js';
 import { FormatoNoSoportadoError } from '../../../application/errors/FormatoNoSoportadoError.js';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -24,7 +26,8 @@ function mapearStatus(error: DomainError): number {
     error instanceof PasswordInvalidaError ||
     error instanceof OfertaInsuficienteError ||
     error instanceof IdInvalidoError ||
-    error instanceof FormatoNoSoportadoError
+    error instanceof FormatoNoSoportadoError ||
+    error instanceof PlantillaInvalidaError
   ) {
     return 400;
   }
@@ -33,7 +36,7 @@ function mapearStatus(error: DomainError): number {
   if (error instanceof UsuarioNoEncontradoError || error instanceof CurriculumNoEncontradoError) {
     return 404;
   }
-  if (error instanceof EmailYaRegistradoError) return 409;
+  if (error instanceof EmailYaRegistradoError || error instanceof PerfilYaExisteError) return 409;
   if (error instanceof CurriculumInvalidoError) return 422;
   return 500;
 }

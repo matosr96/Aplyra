@@ -3,7 +3,6 @@ import { CurriculumOptimizado } from '../../domain/entities/CurriculumOptimizado
 import { CurriculumNoEncontradoError } from '../../domain/errors/CurriculumNoEncontradoError.js';
 import { LimiteUsoExcedidoError } from '../../domain/errors/LimiteUsoExcedidoError.js';
 import { UsuarioNoEncontradoError } from '../../domain/errors/UsuarioNoEncontradoError.js';
-import { CurriculumId } from '../../domain/value-objects/CurriculumId.js';
 import { OfertaId } from '../../domain/value-objects/OfertaId.js';
 import { Plantilla } from '../../domain/value-objects/Plantilla.js';
 import { UsuarioId } from '../../domain/value-objects/UsuarioId.js';
@@ -18,7 +17,6 @@ import type { UsuarioRepository } from '../ports/UsuarioRepository.js';
 
 export interface GenerarCurriculumOptimizadoInput {
   usuarioId: string;
-  curriculumId: string;
   ofertaId: string;
   idioma?: IdiomaCV;
   plantilla?: string;
@@ -54,11 +52,9 @@ export class GenerarCurriculumOptimizado {
       throw new LimiteUsoExcedidoError(usuario.usosMesActual, usuario.limiteUsoMensual);
     }
 
-    const cv = asegurarPropietario(
-      await this.curriculums.buscarPorId(CurriculumId.desdeString(input.curriculumId)),
-      usuarioId,
-      () => new CurriculumNoEncontradoError(input.curriculumId),
-    );
+    const cv = (await this.curriculums.listarPorUsuario(usuarioId))[0];
+    if (!cv) throw new CurriculumNoEncontradoError(input.usuarioId);
+
     const oferta = asegurarPropietario(
       await this.ofertas.buscarPorId(OfertaId.desdeString(input.ofertaId)),
       usuarioId,

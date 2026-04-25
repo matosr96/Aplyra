@@ -2,7 +2,9 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import { authRoutes } from './routes/authRoutes.js';
+import { ofertaRoutes } from './routes/ofertaRoutes.js';
 import { optimizacionRoutes } from './routes/optimizacionRoutes.js';
+import { perfilRoutes } from './routes/perfilRoutes.js';
 import { registrarErrorHandler } from './middlewares/errorHandler.js';
 import { crearContainerProductivo, type Container } from '../../shared/container.js';
 import { loadEnv, type Env } from '../../shared/config/env.js';
@@ -29,6 +31,8 @@ export async function buildApp({ container, env }: BuildAppOptions): Promise<Fas
   }));
 
   await app.register(authRoutes, { prefix: env.API_PREFIX, container });
+  await app.register(perfilRoutes, { prefix: env.API_PREFIX, container });
+  await app.register(ofertaRoutes, { prefix: env.API_PREFIX, container });
   await app.register(optimizacionRoutes, { prefix: env.API_PREFIX, container });
 
   return app;

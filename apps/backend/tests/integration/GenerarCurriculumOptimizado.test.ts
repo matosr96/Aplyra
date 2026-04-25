@@ -88,7 +88,6 @@ describe('GenerarCurriculumOptimizado', () => {
 
     const out = await nuevoCaso(ai).ejecutar({
       usuarioId: usuario.id.valor(),
-      curriculumId: cv.id.valor(),
       ofertaId: oferta.id.valor(),
     });
 
@@ -114,7 +113,6 @@ describe('GenerarCurriculumOptimizado', () => {
     await expect(
       nuevoCaso(ai).ejecutar({
         usuarioId: usuario.id.valor(),
-        curriculumId: cv.id.valor(),
         ofertaId: oferta.id.valor(),
       }),
     ).rejects.toThrow(LimiteUsoExcedidoError);
@@ -149,7 +147,6 @@ describe('GenerarCurriculumOptimizado', () => {
     await expect(
       nuevoCaso(ai).ejecutar({
         usuarioId: usuario.id.valor(),
-        curriculumId: cv.id.valor(),
         ofertaId: oferta.id.valor(),
       }),
     ).rejects.toThrow(CurriculumInvalidoError);
@@ -194,7 +191,6 @@ describe('GenerarCurriculumOptimizado', () => {
     await expect(
       nuevoCaso(ai).ejecutar({
         usuarioId: usuario.id.valor(),
-        curriculumId: cv.id.valor(),
         ofertaId: oferta.id.valor(),
       }),
     ).rejects.toThrow(CurriculumInvalidoError);
