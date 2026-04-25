@@ -1,5 +1,6 @@
 import { CurriculumInvalidoError } from '../errors/CurriculumInvalidoError.js';
 import { CurriculumOptimizadoId } from '../value-objects/CurriculumOptimizadoId.js';
+import { Plantilla } from '../value-objects/Plantilla.js';
 import type { ContenidoCV } from '../value-objects/ContenidoCV.js';
 import type { CurriculumId } from '../value-objects/CurriculumId.js';
 import type { MatchScore } from '../value-objects/MatchScore.js';
@@ -15,6 +16,7 @@ export interface CrearCurriculumOptimizadoInput {
   contenidoOptimizado: ContenidoCV;
   scoreOriginal: MatchScore;
   scoreOptimizado: MatchScore;
+  plantilla?: Plantilla;
   version?: number;
 }
 
@@ -23,6 +25,7 @@ export interface ReconstituirCurriculumOptimizadoInput {
   curriculumOrigenId: CurriculumId;
   ofertaId: OfertaId;
   usuarioId: UsuarioId;
+  plantilla: Plantilla;
   contenidoOptimizado: ContenidoCV;
   scoreOriginal: MatchScore;
   scoreOptimizado: MatchScore;
@@ -35,6 +38,7 @@ export class CurriculumOptimizado {
   readonly curriculumOrigenId: CurriculumId;
   readonly ofertaId: OfertaId;
   readonly usuarioId: UsuarioId;
+  readonly plantilla: Plantilla;
   readonly contenidoOptimizado: ContenidoCV;
   readonly scoreOriginal: MatchScore;
   readonly scoreOptimizado: MatchScore;
@@ -46,6 +50,7 @@ export class CurriculumOptimizado {
     this.curriculumOrigenId = input.curriculumOrigenId;
     this.ofertaId = input.ofertaId;
     this.usuarioId = input.usuarioId;
+    this.plantilla = input.plantilla;
     this.contenidoOptimizado = input.contenidoOptimizado;
     this.scoreOriginal = input.scoreOriginal;
     this.scoreOptimizado = input.scoreOptimizado;
@@ -72,6 +77,7 @@ export class CurriculumOptimizado {
       curriculumOrigenId: input.curriculumOrigenId,
       ofertaId: input.ofertaId,
       usuarioId: input.usuarioId,
+      plantilla: input.plantilla ?? Plantilla.defecto(),
       contenidoOptimizado: input.contenidoOptimizado,
       scoreOriginal: input.scoreOriginal,
       scoreOptimizado: input.scoreOptimizado,

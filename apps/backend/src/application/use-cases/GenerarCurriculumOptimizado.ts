@@ -5,6 +5,7 @@ import { LimiteUsoExcedidoError } from '../../domain/errors/LimiteUsoExcedidoErr
 import { UsuarioNoEncontradoError } from '../../domain/errors/UsuarioNoEncontradoError.js';
 import { CurriculumId } from '../../domain/value-objects/CurriculumId.js';
 import { OfertaId } from '../../domain/value-objects/OfertaId.js';
+import { Plantilla } from '../../domain/value-objects/Plantilla.js';
 import { UsuarioId } from '../../domain/value-objects/UsuarioId.js';
 import { asegurarPropietario } from '../policies/autorizar.js';
 import type { CalculadorMatch } from '../../domain/services/CalculadorMatch.js';
@@ -20,6 +21,7 @@ export interface GenerarCurriculumOptimizadoInput {
   curriculumId: string;
   ofertaId: string;
   idioma?: IdiomaCV;
+  plantilla?: string;
 }
 
 export interface GenerarCurriculumOptimizadoOutput {
@@ -27,6 +29,7 @@ export interface GenerarCurriculumOptimizadoOutput {
   scoreOriginal: number;
   scoreOptimizado: number;
   mejoraPct: number;
+  plantilla: string;
   fechaGeneracion: string;
 }
 
@@ -62,6 +65,7 @@ export class GenerarCurriculumOptimizado {
       () => new CurriculumNoEncontradoError(input.ofertaId),
     );
 
+    const plantilla = input.plantilla ? Plantilla.crear(input.plantilla) : Plantilla.defecto();
     const analisisOriginal = this.calculador.calcular(cv, oferta);
 
     const contenidoOptimizado = await this.ai.optimizarCurriculum({
@@ -91,6 +95,7 @@ export class GenerarCurriculumOptimizado {
         contenidoOptimizado: contenidoNormalizado,
         scoreOriginal: analisisOriginal.score,
         scoreOptimizado,
+        plantilla,
       },
       this.validador,
     );
@@ -104,6 +109,7 @@ export class GenerarCurriculumOptimizado {
       scoreOriginal: cvOpt.scoreOriginal.valor(),
       scoreOptimizado: cvOpt.scoreOptimizado.valor(),
       mejoraPct: cvOpt.obtenerMejoraPct(),
+      plantilla: cvOpt.plantilla.valor(),
       fechaGeneracion: cvOpt.fechaGeneracion.toISOString(),
     };
   }

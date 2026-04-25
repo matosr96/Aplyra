@@ -9,7 +9,10 @@ import {
   Experiencia,
   Habilidad,
   Idioma,
+  Plantilla,
 } from '@domain/value-objects/index.js';
+
+const plantilla = Plantilla.defecto();
 
 function contenidoEjemplo(): ContenidoCV {
   return ContenidoCV.crear({
@@ -44,14 +47,14 @@ function contenidoEjemplo(): ContenidoCV {
 
 describe('renderizarHTML (template)', () => {
   it('escapa caracteres HTML peligrosos', () => {
-    const html = renderizarHTML(contenidoEjemplo());
+    const html = renderizarHTML(contenidoEjemplo(), plantilla);
     expect(html).toContain('Edgar &lt;Matos&gt;');
     expect(html).toContain('Acme &amp; Co');
     expect(html).not.toContain('<script>');
   });
 
   it('omite secciones vacías', () => {
-    const html = renderizarHTML(contenidoEjemplo());
+    const html = renderizarHTML(contenidoEjemplo(), plantilla);
     expect(html).not.toContain('<h2>Certificaciones</h2>');
   });
 });
@@ -66,7 +69,7 @@ describe('PuppeteerPDFGenerator', () => {
   ejecutar(
     'genera un Buffer PDF válido (firma %PDF)',
     async () => {
-      const buffer = await generador.generarDesdeCV(contenidoEjemplo());
+      const buffer = await generador.generarDesdeCV(contenidoEjemplo(), plantilla);
       expect(buffer.byteLength).toBeGreaterThan(1000);
       expect(buffer.slice(0, 4).toString('ascii')).toBe('%PDF');
     },

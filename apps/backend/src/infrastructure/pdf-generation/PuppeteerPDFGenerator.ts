@@ -2,12 +2,13 @@ import puppeteer, { type Browser } from 'puppeteer';
 import { renderizarHTML } from './template.js';
 import type { PDFGenerator } from '../../application/ports/PDFGenerator.js';
 import type { ContenidoCV } from '../../domain/value-objects/ContenidoCV.js';
+import type { Plantilla } from '../../domain/value-objects/Plantilla.js';
 
 export class PuppeteerPDFGenerator implements PDFGenerator {
   private browserPromise: Promise<Browser> | null = null;
 
-  async generarDesdeCV(cv: ContenidoCV): Promise<Buffer> {
-    const html = renderizarHTML(cv);
+  async generarDesdeCV(cv: ContenidoCV, plantilla: Plantilla): Promise<Buffer> {
+    const html = renderizarHTML(cv, plantilla);
     const browser = await this.obtenerBrowser();
     const page = await browser.newPage();
     try {
@@ -15,7 +16,7 @@ export class PuppeteerPDFGenerator implements PDFGenerator {
       const bytes = await page.pdf({
         format: 'A4',
         printBackground: true,
-        margin: { top: '20mm', right: '20mm', bottom: '20mm', left: '20mm' },
+        margin: { top: '0', right: '0', bottom: '0', left: '0' },
       });
       return Buffer.from(bytes);
     } finally {

@@ -20,3 +20,5 @@ export { Certificacion } from './Certificacion.js';
 export type { CertificacionInput } from './Certificacion.js';
 export { ContenidoCV } from './ContenidoCV.js';
 export type { ContenidoCVInput } from './ContenidoCV.js';
+export { Plantilla, PLANTILLAS } from './Plantilla.js';
+export type { IdPlantilla } from './Plantilla.js';

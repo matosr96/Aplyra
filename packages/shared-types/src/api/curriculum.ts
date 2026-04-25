@@ -3,10 +3,12 @@ export interface CurriculumDTO {
   titulo: string;
   fechaCreacion: string;
   fechaUltimaActualizacion: string;
+  plantillaId?: string;
 }
 
 export interface CrearCurriculumManualRequest {
   titulo: string;
+  plantillaId?: string;
   datosPersonales: DatosPersonalesDTO;
   experiencias: ExperienciaDTO[];
   educacion: EducacionDTO[];

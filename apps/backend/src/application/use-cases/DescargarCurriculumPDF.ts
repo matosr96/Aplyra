@@ -24,6 +24,6 @@ export class DescargarCurriculumPDF {
       UsuarioId.desdeString(input.usuarioId),
       () => new CurriculumNoEncontradoError(input.curriculumOptimizadoId),
     );
-    return this.pdf.generarDesdeCV(cv.contenidoOptimizado);
+    return this.pdf.generarDesdeCV(cv.contenidoOptimizado, cv.plantilla);
   }
 }

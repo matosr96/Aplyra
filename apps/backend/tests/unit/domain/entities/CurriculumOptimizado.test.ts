@@ -9,6 +9,7 @@ import {
   Experiencia,
   MatchScore,
   OfertaId,
+  Plantilla,
   UsuarioId,
 } from '@domain/value-objects/index.js';
 import type { ValidadorDeIntegridad } from '@domain/services/contratos.js';
@@ -56,6 +57,15 @@ describe('CurriculumOptimizado.crear', () => {
     expect(cv.scoreOriginal.valor()).toBe(40);
     expect(cv.scoreOptimizado.valor()).toBe(85);
     expect(cv.version).toBe(1);
+    expect(cv.plantilla.valor()).toBe('clasica');
+  });
+
+  it('respeta plantilla explícita pasada en input', () => {
+    const cv = CurriculumOptimizado.crear(
+      { ...crearInput(40, 85), plantilla: Plantilla.crear('moderna') },
+      ok,
+    );
+    expect(cv.plantilla.valor()).toBe('moderna');
   });
 
   it('lanza CurriculumInvalidoError si el validador detecta invención', () => {

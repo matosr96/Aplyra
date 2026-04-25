@@ -88,12 +88,6 @@ export default function LandingPage() {
           ))}
         </div>
       </section>
-
-      <footer className="border-t border-ink/5 py-8">
-        <p className="mx-auto max-w-6xl px-6 text-center text-xs text-ink-muted">
-          Aplyra · arquitectura hexagonal · TypeScript · Fastify · Next.js
-        </p>
-      </footer>
     </main>
   );
 }

@@ -7,7 +7,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Input, Label } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 
 export default function LoginPage() {
@@ -46,75 +45,111 @@ export default function LoginPage() {
   );
 
   return (
-    <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden px-4 py-10">
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-hero-glow" />
+    <main className="min-h-screen bg-[#F8FAFC] flex flex-col justify-center py-12 sm:px-6 lg:px-8 relative overflow-hidden">
+      {/* Refined minimalist background */}
+      <div className="absolute inset-0 pointer-events-none flex justify-center items-center">
+        <div className="absolute w-full h-full bg-[radial-gradient(circle_at_50%_0%,rgba(84,122,149,0.08),transparent_70%)]" />
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br from-gold/10 to-transparent rounded-full blur-3xl opacity-60" />
+      </div>
 
-      <div className="w-full max-w-md animate-fade-up">
-        <Link
-          href="/"
-          className="mb-6 flex items-center justify-center gap-2 text-ink-muted transition-colors hover:text-ink"
-        >
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand text-xs font-bold text-white">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md relative z-10 animate-fade-up">
+        <Link href="/" className="flex flex-col items-center justify-center gap-3 group">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-ink text-xl font-bold text-white shadow-sm ring-1 ring-ink/10 transition-transform group-hover:scale-105">
             A
-          </span>
-          <span className="font-display text-xl font-semibold text-ink">Aplyra</span>
+          </div>
+          <h2 className="text-center text-3xl font-display font-bold tracking-tight text-ink">
+            Aplyra
+          </h2>
         </Link>
+        <h2 className="mt-4 text-center text-xl font-semibold leading-9 tracking-tight text-ink">
+          Bienvenido de vuelta
+        </h2>
+        <p className="mt-1 text-center text-sm text-ink-muted">
+          Inicia sesión para continuar optimizando tu CV
+        </p>
+      </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Bienvenido de vuelta</CardTitle>
-            <CardDescription>Accede a tu cuenta para optimizar tu próximo CV.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-[420px] relative z-10 animate-fade-in">
+        <div className="bg-white px-6 py-10 shadow-[0_2px_40px_rgba(44,57,71,0.08)] ring-1 ring-ink/5 sm:rounded-2xl sm:px-12">
+          <div className="mb-6 flex justify-center">
             <GoogleSignInButton onCredencial={onGoogleCredencial} text="signin_with" />
+          </div>
 
-            <div className="flex items-center gap-3">
-              <div className="h-px flex-1 bg-ink/10" />
-              <span className="text-xs uppercase tracking-wider text-ink-muted">o con email</span>
-              <div className="h-px flex-1 bg-ink/10" />
+          <div className="relative mt-8 mb-8">
+            <div className="absolute inset-0 flex items-center" aria-hidden="true">
+              <div className="w-full border-t border-surface-strong" />
             </div>
+            <div className="relative flex justify-center text-sm font-medium leading-6">
+              <span className="bg-white px-4 text-ink-muted tracking-wide text-xs uppercase">
+                o con email
+              </span>
+            </div>
+          </div>
 
-            <form onSubmit={onSubmit} className="space-y-4">
-              <div>
-                <Label htmlFor="email">Email</Label>
+          <form className="space-y-5" onSubmit={onSubmit}>
+            <div>
+              <Label htmlFor="email" className="block text-sm font-medium leading-6 text-ink">
+                Correo electrónico
+              </Label>
+              <div className="mt-2">
                 <Input
                   id="email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
+                  required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
+                  className="block w-full rounded-lg border-0 py-2 text-ink shadow-sm ring-1 ring-inset ring-surface-strong focus:ring-2 focus:ring-inset focus:ring-brand sm:text-sm sm:leading-6"
                 />
               </div>
-              <div>
-                <Label htmlFor="password">Contraseña</Label>
+            </div>
+
+            <div>
+              <Label htmlFor="password" className="block text-sm font-medium leading-6 text-ink">
+                Contraseña
+              </Label>
+              <div className="mt-2">
                 <Input
                   id="password"
+                  name="password"
                   type="password"
+                  autoComplete="current-password"
+                  required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  required
-                  autoComplete="current-password"
+                  className="block w-full rounded-lg border-0 py-2 text-ink shadow-sm ring-1 ring-inset ring-surface-strong focus:ring-2 focus:ring-inset focus:ring-brand sm:text-sm sm:leading-6"
                 />
               </div>
-              {error && (
-                <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-inset ring-rose-200">
-                  {error}
-                </p>
-              )}
-              <Button type="submit" disabled={enviando} className="w-full">
-                {enviando ? 'Entrando…' : 'Entrar'}
-              </Button>
-            </form>
+            </div>
 
-            <p className="text-center text-sm text-ink-muted">
-              ¿No tienes cuenta?{' '}
-              <Link href="/register" className="font-medium text-brand-deep hover:underline">
-                Regístrate gratis
-              </Link>
-            </p>
-          </CardContent>
-        </Card>
+            {error && (
+              <div className="rounded-md bg-rose-50 p-3 ring-1 ring-inset ring-rose-200">
+                <p className="text-sm text-rose-600">{error}</p>
+              </div>
+            )}
+
+            <div className="pt-2">
+              <Button
+                type="submit"
+                disabled={enviando}
+                className="flex w-full justify-center rounded-lg bg-brand px-3 py-2.5 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-brand-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand transition-colors"
+              >
+                {enviando ? 'Entrando...' : 'Entrar a mi cuenta'}
+              </Button>
+            </div>
+          </form>
+
+          <p className="mt-8 text-center text-sm text-ink-muted">
+            ¿No tienes cuenta?{' '}
+            <Link
+              href="/register"
+              className="font-semibold text-brand hover:text-brand-deep transition-colors"
+            >
+              Regístrate gratis
+            </Link>
+          </p>
+        </div>
       </div>
     </main>
   );

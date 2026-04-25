@@ -3,6 +3,7 @@ import { CurriculumId } from '../../../../domain/value-objects/CurriculumId.js';
 import { CurriculumOptimizadoId } from '../../../../domain/value-objects/CurriculumOptimizadoId.js';
 import { MatchScore } from '../../../../domain/value-objects/MatchScore.js';
 import { OfertaId } from '../../../../domain/value-objects/OfertaId.js';
+import { Plantilla } from '../../../../domain/value-objects/Plantilla.js';
 import { UsuarioId } from '../../../../domain/value-objects/UsuarioId.js';
 import { ContenidoCVMapper, type ContenidoCVDoc } from './ContenidoCVMapper.js';
 
@@ -11,6 +12,7 @@ export interface CurriculumOptimizadoDoc {
   curriculumOrigenId: string;
   ofertaId: string;
   usuarioId: string;
+  plantilla: string;
   contenidoOptimizado: ContenidoCVDoc;
   scoreOriginal: number;
   scoreOptimizado: number;
@@ -25,6 +27,7 @@ export const CurriculumOptimizadoMapper = {
       curriculumOrigenId: cv.curriculumOrigenId.valor(),
       ofertaId: cv.ofertaId.valor(),
       usuarioId: cv.usuarioId.valor(),
+      plantilla: cv.plantilla.valor(),
       contenidoOptimizado: ContenidoCVMapper.toDocument(cv.contenidoOptimizado),
       scoreOriginal: cv.scoreOriginal.valor(),
       scoreOptimizado: cv.scoreOptimizado.valor(),
@@ -39,6 +42,7 @@ export const CurriculumOptimizadoMapper = {
       curriculumOrigenId: CurriculumId.desdeString(doc.curriculumOrigenId),
       ofertaId: OfertaId.desdeString(doc.ofertaId),
       usuarioId: UsuarioId.desdeString(doc.usuarioId),
+      plantilla: Plantilla.crear(doc.plantilla),
       contenidoOptimizado: ContenidoCVMapper.toDomain(doc.contenidoOptimizado),
       scoreOriginal: MatchScore.crear(doc.scoreOriginal),
       scoreOptimizado: MatchScore.crear(doc.scoreOptimizado),

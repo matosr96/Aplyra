@@ -11,3 +11,5 @@ export { CurriculumNoEncontradoError } from './CurriculumNoEncontradoError.js';
 export { CredencialesInvalidasError } from './CredencialesInvalidasError.js';
 export { EmailYaRegistradoError } from './EmailYaRegistradoError.js';
 export { NoAutorizadoError } from './NoAutorizadoError.js';
+export { PlantillaInvalidaError } from './PlantillaInvalidaError.js';
+export { PerfilYaExisteError } from './PerfilYaExisteError.js';
