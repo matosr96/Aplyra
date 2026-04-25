@@ -163,7 +163,7 @@ function construirAIProvider(env: Env): AIProvider {
       throw new Error('AI_PROVIDER=gemini requiere GEMINI_API_KEY.');
     }
     const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
-    return new GeminiProvider(genAI.getGenerativeModel({ model: 'gemini-1.5-flash' }));
+    return new GeminiProvider(genAI.getGenerativeModel({ model: env.GEMINI_MODEL }));
   }
   if (!env.OPENAI_API_KEY) {
     throw new Error('AI_PROVIDER=openai requiere OPENAI_API_KEY.');

@@ -11,6 +11,7 @@ const envSchema = z.object({
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_MODEL: z.string().default('gpt-4o-mini'),
   GEMINI_API_KEY: z.string().optional(),
+  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
   AI_PROVIDER: z.enum(['openai', 'gemini']).default('openai'),
   CORS_ORIGIN: z.string().default('http://localhost:3000'),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),

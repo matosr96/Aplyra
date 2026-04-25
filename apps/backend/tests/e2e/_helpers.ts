@@ -33,6 +33,7 @@ const envBase: Env = {
   JWT_SECRET: 'test-secret-for-e2e-1234567890abcd',
   JWT_EXPIRES_IN: '1h',
   OPENAI_MODEL: 'gpt-4o-mini',
+  GEMINI_MODEL: 'gemini-2.5-flash',
   AI_PROVIDER: 'openai',
   CORS_ORIGIN: 'http://localhost:3000',
   RATE_LIMIT_MAX: 100,
