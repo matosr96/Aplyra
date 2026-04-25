@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 
 const items = [
   { href: '/dashboard', label: 'Inicio' },
-  { href: '/dashboard/curriculums', label: 'Mis CVs' },
+  { href: '/dashboard/perfil', label: 'Mi perfil' },
   { href: '/dashboard/optimizar', label: 'Optimizar' },
   { href: '/dashboard/historial', label: 'Historial' },
 ];

@@ -1,18 +1,15 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { api } from '@/lib/api-client';
 import { descargarPDFOptimizado } from '@/lib/download';
 import { useApiError } from '@/hooks/useApiError';
+import { PLANTILLAS, type IdPlantilla } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Input, Label, Textarea } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-
-interface ItemCV {
-  curriculumId: string;
-  titulo: string;
-}
+import { cn } from '@/lib/utils';
 
 interface OfertaResp {
   ofertaId: string;
@@ -33,6 +30,7 @@ interface GenerarResp {
   scoreOriginal: number;
   scoreOptimizado: number;
   mejoraPct: number;
+  plantilla: string;
   fechaGeneracion: string;
 }
 
@@ -74,14 +72,13 @@ function ScoreCircular({ valor }: { valor: number }) {
 }
 
 export default function OptimizarPage() {
-  const [cvs, setCvs] = useState<ItemCV[]>([]);
-  const [curriculumId, setCurriculumId] = useState('');
   const [tituloOferta, setTituloOferta] = useState('');
   const [empresa, setEmpresa] = useState('');
   const [descripcion, setDescripcion] = useState('');
   const [oferta, setOferta] = useState<OfertaResp | null>(null);
   const [analisis, setAnalisis] = useState<AnalisisResp | null>(null);
   const [resultado, setResultado] = useState<GenerarResp | null>(null);
+  const [plantilla, setPlantilla] = useState<IdPlantilla>('clasica');
   const [loading, setLoading] = useState<string | null>(null);
   const { error, manejar: manejarError, limpiar } = useApiError();
 
@@ -89,16 +86,6 @@ export default function OptimizarPage() {
     () => descripcion.trim().split(/\s+/).filter(Boolean).length,
     [descripcion],
   );
-
-  useEffect(() => {
-    api
-      .get<ItemCV[]>('/curriculums')
-      .then((arr) => {
-        setCvs(arr);
-        if (arr[0]) setCurriculumId(arr[0].curriculumId);
-      })
-      .catch(() => null);
-  }, []);
 
   async function crearOfertaYAnalizar(): Promise<void> {
     limpiar();
@@ -110,10 +97,7 @@ export default function OptimizarPage() {
         descripcion,
       });
       setOferta(o);
-      const a = await api.post<AnalisisResp>('/optimizar/analizar', {
-        curriculumId,
-        ofertaId: o.ofertaId,
-      });
+      const a = await api.post<AnalisisResp>('/optimizar/analizar', { ofertaId: o.ofertaId });
       setAnalisis(a);
       setResultado(null);
     } catch (err) {
@@ -129,8 +113,8 @@ export default function OptimizarPage() {
     setLoading('generar');
     try {
       const r = await api.post<GenerarResp>('/optimizar/generar', {
-        curriculumId,
         ofertaId: oferta.ofertaId,
+        plantilla,
       });
       setResultado(r);
     } catch (err) {
@@ -157,7 +141,7 @@ export default function OptimizarPage() {
           Adapta tu CV a una oferta
         </h1>
         <p className="mt-2 text-ink-soft">
-          Selecciona un CV, pega la descripción de la oferta y genera la versión optimizada.
+          Pega la descripción y la IA reescribe tu perfil para esta oferta.
         </p>
       </header>
 
@@ -167,34 +151,13 @@ export default function OptimizarPage() {
             <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand-deep">
               1
             </span>
-            Selección
+            La oferta
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div>
-            <Label htmlFor="cv">Tu CV</Label>
-            {cvs.length === 0 ? (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-inset ring-amber-200">
-                No tienes CVs todavía. Crea uno en &quot;Mis CVs&quot;.
-              </p>
-            ) : (
-              <select
-                id="cv"
-                value={curriculumId}
-                onChange={(e) => setCurriculumId(e.target.value)}
-                className="w-full rounded-lg border border-ink/15 bg-white px-3.5 py-2.5 text-sm text-ink shadow-inner-soft focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
-              >
-                {cvs.map((cv) => (
-                  <option key={cv.curriculumId} value={cv.curriculumId}>
-                    {cv.titulo}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <Label htmlFor="tof">Título de la oferta</Label>
+              <Label htmlFor="tof">Título</Label>
               <Input
                 id="tof"
                 value={tituloOferta}
@@ -207,7 +170,7 @@ export default function OptimizarPage() {
             </div>
           </div>
           <div>
-            <Label htmlFor="desc">Descripción de la oferta</Label>
+            <Label htmlFor="desc">Descripción</Label>
             <Textarea
               id="desc"
               value={descripcion}
@@ -224,7 +187,7 @@ export default function OptimizarPage() {
           </div>
           <Button
             onClick={() => void crearOfertaYAnalizar()}
-            disabled={!curriculumId || palabras < 100 || !tituloOferta || loading !== null}
+            disabled={palabras < 100 || !tituloOferta || loading !== null}
           >
             {loading === 'analizar' ? 'Analizando…' : 'Analizar match'}
           </Button>
@@ -240,7 +203,7 @@ export default function OptimizarPage() {
               </span>
               Análisis previo
             </CardTitle>
-            <CardDescription>Antes de gastar un crédito de optimización.</CardDescription>
+            <CardDescription>Antes de gastar un crédito.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="flex items-center gap-6">
@@ -256,7 +219,7 @@ export default function OptimizarPage() {
                 <p className="mt-2 text-sm text-ink-soft">
                   {analisis.keywordsEncontradas.length} de{' '}
                   {analisis.keywordsEncontradas.length + analisis.keywordsFaltantes.length} keywords
-                  encontradas en tu CV.
+                  ya están en tu perfil.
                 </p>
               </div>
             </div>
@@ -287,6 +250,34 @@ export default function OptimizarPage() {
                 </div>
               </div>
             </div>
+
+            <div>
+              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                Plantilla del PDF
+              </h3>
+              <div className="grid gap-3 md:grid-cols-3">
+                {PLANTILLAS.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPlantilla(p.id)}
+                    className={cn(
+                      'rounded-xl border p-4 text-left transition-all',
+                      plantilla === p.id
+                        ? 'border-brand bg-brand/5 shadow-sm'
+                        : 'border-ink/10 hover:border-brand/40',
+                    )}
+                  >
+                    <div className="mb-2 flex items-center justify-between">
+                      <p className="font-display text-base font-semibold text-ink">{p.nombre}</p>
+                      {plantilla === p.id && <Badge tono="info">Elegida</Badge>}
+                    </div>
+                    <p className="text-xs leading-relaxed text-ink-muted">{p.descripcion}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <Button onClick={() => void generar()} disabled={loading !== null} variant="gold">
               {loading === 'generar' ? 'Generando…' : 'Generar versión optimizada (1 crédito)'}
             </Button>
@@ -304,7 +295,7 @@ export default function OptimizarPage() {
               Resultado
             </CardTitle>
             <CardDescription className="text-white/70">
-              Mejora de {resultado.mejoraPct.toFixed(1)}% sobre el score original.
+              Plantilla {resultado.plantilla} · mejora de {resultado.mejoraPct.toFixed(1)}%.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">

@@ -14,10 +14,15 @@ interface LimiteUsoDTO {
   puedeGenerar: boolean;
 }
 
+interface ItemHistorial {
+  curriculumOptimizadoId: string;
+  fechaGeneracion: string;
+}
+
 export default function DashboardHome() {
   const { usuario } = useAuth();
   const [limite, setLimite] = useState<LimiteUsoDTO | null>(null);
-  const [cvCount, setCvCount] = useState<number | null>(null);
+  const [historial, setHistorial] = useState<number | null>(null);
 
   useEffect(() => {
     api
@@ -25,31 +30,35 @@ export default function DashboardHome() {
       .then(setLimite)
       .catch(() => null);
     api
-      .get<unknown[]>('/curriculums')
-      .then((arr) => setCvCount(arr.length))
+      .get<ItemHistorial[]>('/optimizar/historial')
+      .then((arr) => setHistorial(arr.length))
       .catch(() => null);
   }, []);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       <header>
-        <h1 className="text-3xl font-bold">Hola, {usuario?.nombre}</h1>
-        <p className="text-neutral-600 dark:text-neutral-400">Bienvenido a Aplyra.</p>
+        <p className="text-sm font-medium uppercase tracking-wider text-brand">Inicio</p>
+        <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight text-ink">
+          Hola, {usuario?.nombre.split(' ')[0]} 👋
+        </h1>
+        <p className="mt-2 text-ink-soft">
+          Tu perfil ya está listo. Ahora cada oferta es un PDF a un click.
+        </p>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>Mis CVs</CardTitle>
-            <CardDescription>CVs base que puedes optimizar.</CardDescription>
+            <CardTitle>Mi perfil</CardTitle>
+            <CardDescription>La fuente única para todas tus optimizaciones.</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-semibold">{cvCount ?? '—'}</p>
             <Link
-              href="/dashboard/curriculums"
-              className="mt-2 inline-block text-sm text-indigo-600 hover:underline"
+              href="/dashboard/perfil"
+              className="inline-flex items-center gap-1 text-sm font-medium text-brand-deep hover:underline"
             >
-              Ver mis CVs →
+              Ver / editar →
             </Link>
           </CardContent>
         </Card>
@@ -57,28 +66,41 @@ export default function DashboardHome() {
         <Card>
           <CardHeader>
             <CardTitle>Uso del mes</CardTitle>
-            <CardDescription>Optimizaciones generadas este mes.</CardDescription>
+            <CardDescription>Optimizaciones generadas.</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-semibold">
-              {limite ? `${limite.usosMesActual} / ${limite.limiteMensual}` : '—'}
+            <p className="font-display text-4xl font-semibold text-ink">
+              {limite ? (
+                <>
+                  {limite.usosMesActual}
+                  <span className="text-2xl text-ink-muted"> / {limite.limiteMensual}</span>
+                </>
+              ) : (
+                '—'
+              )}
             </p>
             {limite && (
-              <Badge tono={limite.puedeGenerar ? 'success' : 'warning'} className="mt-2">
-                {limite.puedeGenerar ? 'Puedes generar' : 'Límite alcanzado'}
+              <Badge tono={limite.puedeGenerar ? 'success' : 'warning'} className="mt-3">
+                {limite.puedeGenerar ? 'Disponible' : 'Límite alcanzado'}
               </Badge>
             )}
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Optimizar ahora</CardTitle>
-            <CardDescription>Pega una oferta y genera un CV optimizado.</CardDescription>
+        <Card className="bg-brand text-white">
+          <CardHeader className="border-white/10">
+            <CardTitle className="text-white">Optimizar ahora</CardTitle>
+            <CardDescription className="text-white/70">
+              {historial !== null && historial > 0
+                ? `Llevas ${historial} CVs generados.`
+                : 'Pega una oferta y genera tu primer CV optimizado.'}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <Link href="/dashboard/optimizar">
-              <Button className="w-full">Ir a optimizar</Button>
+              <Button variant="gold" className="w-full">
+                Comenzar →
+              </Button>
             </Link>
           </CardContent>
         </Card>
