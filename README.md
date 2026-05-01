@@ -106,28 +106,39 @@ aplyra/
 
 ```
 domain/                NÚCLEO — pure TypeScript, cero deps externas
-├── entities/          Usuario, Curriculum, OfertaTrabajo, AnalisisMatch, CurriculumOptimizado
-├── value-objects/     Email, Password, MatchScore, EntityId, ContenidoCV, ...
-├── services/          ExtractorKeywords, CalculadorMatch, ValidadorIntegridadCV
+├── entities/          Usuario, Curriculum, OfertaTrabajo, AnalisisMatch,
+│                      CurriculumOptimizado, RegistroAnalisisMatch
+├── value-objects/     Email, Password, MatchScore, EntityId, ContenidoCV,
+│                      RegistroAnalisisMatchId, ...
+├── services/          ExtractorKeywords, CalculadorMatch,
+│                      CalculadorSimilitudOfertas, ValidadorIntegridadCV
 └── errors/            DomainError + 12 subclases
 
 application/           ORQUESTACIÓN — depende de domain
-├── ports/             9 interfaces (driven ports)
-├── use-cases/         13 casos de uso
+├── ports/             13 interfaces (driven ports) — incluye
+│                      AnalizadorMatchIA, AsesorMatchIA, HashCalculator,
+│                      RegistroAnalisisMatchRepository
+├── use-cases/         13 casos de uso (AnalizarMatch orquesta dos pasos
+│                      de IA con cache por similitud)
 ├── policies/          asegurarPropietario (helper de autorización)
 └── errors/            FormatoNoSoportadoError
 
 infrastructure/        ADAPTADORES — implementa ports, conoce tecnologías
 ├── persistence/
-│   ├── mongodb/       MongoClient + 4 repos + mappers
+│   ├── mongodb/       MongoClient + 5 repos + mappers (incluye
+│   │                  MongoRegistroAnalisisMatchRepository para reuso)
 │   └── in-memory/     repos para tests
 ├── ai/
-│   ├── openai/        OpenAIProvider
-│   ├── gemini/        GeminiProvider
-│   └── ContenidoCVCodec.ts  (codec compartido entre los dos)
-├── parsers/           PDFCVParser, DOCXCVParser, CVParserFacade
+│   ├── openai/        OpenAIProvider, OpenAIAnalizadorMatch,
+│   │                  OpenAIAsesorMatch, OpenAICVTextExtractor
+│   ├── gemini/        GeminiProvider, GeminiAnalizadorMatch,
+│   │                  GeminiAsesorMatch, GeminiCVTextExtractor
+│   ├── prompt*.ts     prompts dominio-agnósticos (cualquier sector/rol)
+│   └── *Codec.ts      codecs saneadores compartidos entre proveedores
+├── parsers/           PDFCVParser, DOCXCVParser, CVParserFacade, AICVParser
 ├── pdf-generation/    PuppeteerPDFGenerator + template HTML
-└── security/          BcryptPasswordHasher, JWTTokenGenerator
+└── security/          BcryptPasswordHasher, JWTTokenGenerator,
+                       SHA256HashCalculator (hash canónico del CV)
 
 interfaces/            ADAPTADORES DE ENTRADA
 └── http/
@@ -174,19 +185,19 @@ Abre `http://localhost:4200` y entra al flujo: **Crear cuenta → Crear CV → O
 
 ## Scripts
 
-| Comando                              | Descripción                                                                       |
-| ------------------------------------ | --------------------------------------------------------------------------------- |
-| `pnpm dev`                           | Levanta backend + frontend con Turbo                                              |
-| `pnpm build`                         | Build de todo el monorepo (con caché)                                             |
-| `pnpm test`                          | Todos los tests (171)                                                             |
-| `pnpm test:unit`                     | Solo unit (109 — dominio puro)                                                    |
-| `pnpm test:integration`              | Solo integration (56 — casos de uso + adaptadores reales contra Mongo en memoria) |
-| `pnpm test:e2e`                      | E2E HTTP (6 — Fastify `inject`)                                                   |
-| `pnpm lint`                          | ESLint en los 3 paquetes con código                                               |
-| `pnpm type-check`                    | tsc --noEmit en todos                                                             |
-| `pnpm format`                        | Prettier                                                                          |
-| `pnpm --filter @aplyra/backend dev`  | Solo backend                                                                      |
-| `pnpm --filter @aplyra/frontend dev` | Solo frontend                                                                     |
+| Comando                              | Descripción                                                             |
+| ------------------------------------ | ----------------------------------------------------------------------- |
+| `pnpm dev`                           | Levanta backend + frontend con Turbo                                    |
+| `pnpm build`                         | Build de todo el monorepo (con caché)                                   |
+| `pnpm test`                          | Todos los tests (243)                                                   |
+| `pnpm test:unit`                     | Unit (dominio puro + codecs IA + servicios de infra sin red)            |
+| `pnpm test:integration`              | Integration (casos de uso + adaptadores reales contra Mongo en memoria) |
+| `pnpm test:e2e`                      | E2E HTTP (Fastify `inject`)                                             |
+| `pnpm lint`                          | ESLint en los 3 paquetes con código                                     |
+| `pnpm type-check`                    | tsc --noEmit en todos                                                   |
+| `pnpm format`                        | Prettier                                                                |
+| `pnpm --filter @aplyra/backend dev`  | Solo backend                                                            |
+| `pnpm --filter @aplyra/frontend dev` | Solo frontend                                                           |
 
 ---
 
@@ -200,12 +211,14 @@ Cada principio con un archivo concreto del repo como ejemplo.
 
 ### OCP — Open/Closed Principle
 
-**Ejemplo:** Agregar un nuevo proveedor de IA no requiere tocar dominio ni casos de uso. Hay dos adaptadores que implementan el mismo puerto:
+**Ejemplo:** Agregar un nuevo proveedor de IA no requiere tocar dominio ni casos de uso. Cada puerto de IA tiene dos adaptadores intercambiables:
 
-- [`infrastructure/ai/openai/OpenAIProvider.ts`](apps/backend/src/infrastructure/ai/openai/OpenAIProvider.ts)
-- [`infrastructure/ai/gemini/GeminiProvider.ts`](apps/backend/src/infrastructure/ai/gemini/GeminiProvider.ts)
+- `AIProvider` — [`OpenAIProvider`](apps/backend/src/infrastructure/ai/openai/OpenAIProvider.ts) · [`GeminiProvider`](apps/backend/src/infrastructure/ai/gemini/GeminiProvider.ts)
+- `AnalizadorMatchIA` — [`OpenAIAnalizadorMatch`](apps/backend/src/infrastructure/ai/openai/OpenAIAnalizadorMatch.ts) · [`GeminiAnalizadorMatch`](apps/backend/src/infrastructure/ai/gemini/GeminiAnalizadorMatch.ts)
+- `AsesorMatchIA` — [`OpenAIAsesorMatch`](apps/backend/src/infrastructure/ai/openai/OpenAIAsesorMatch.ts) · [`GeminiAsesorMatch`](apps/backend/src/infrastructure/ai/gemini/GeminiAsesorMatch.ts)
+- `CVTextExtractor` — [`OpenAICVTextExtractor`](apps/backend/src/infrastructure/ai/openai/OpenAICVTextExtractor.ts) · [`GeminiCVTextExtractor`](apps/backend/src/infrastructure/ai/gemini/GeminiCVTextExtractor.ts)
 
-El cambio es una sola línea en [`shared/container.ts`](apps/backend/src/shared/container.ts) (`construirAIProvider`). Demostrado en el commit `9b5a982 feat(infra): add Gemini provider — demonstrates OCP`.
+Cambiar de proveedor es una sola línea por puerto en [`shared/container.ts`](apps/backend/src/shared/container.ts). Demostrado en el commit `9b5a982 feat(infra): add Gemini provider — demonstrates OCP` para `AIProvider`; el patrón se replica para los puertos posteriores sin tocar dominio ni casos de uso.
 
 ### LSP — Liskov Substitution Principle
 
@@ -299,35 +312,42 @@ git log --oneline --reverse
 - `refactor(http): extract Curriculum and CurriculumOptimizado presenters from controllers`
 - `refactor(frontend): extract descargarPDFOptimizado helper and useApiError hook`
 
-Cada `refactor:` mejora claridad **sin cambiar el comportamiento externo** (los 171 tests pasan en cada uno) — la definición de refactor de Fowler.
+Cada `refactor:` mejora claridad **sin cambiar el comportamiento externo** (los tests pasan en cada uno) — la definición de refactor de Fowler.
+
+### Fase 7 — Análisis profundo en dos pasos + reuso por similitud
+
+- `feat(analisis): two-step IA match analysis with similarity-cache reuse`
+- `feat(frontend): rich análisis previo with strategic insights`
+
+Sobre el análisis original (score + keywords) se añade un **segundo paso de IA** (`AsesorMatchIA`) que produce asesoría estratégica accionable: veredicto, fortalezas con evidencia del CV, brechas críticas con impacto y mitigación, riesgos ATS, plan de acción priorizado, skills transferibles, preguntas probables de entrevista y gancho narrativo.
+
+Cada análisis se persiste como `RegistroAnalisisMatch` con `hashCV` (SHA-256 canónico) y se reutiliza cuando el usuario analiza una **oferta similar** (Jaccard ≥ 0.6 sobre keywords, dentro de 30 días) — sin gastar otra llamada IA. Si el CV cambia, el hash invalida los registros automáticamente. El `analisisDetallado` también se persiste en `CurriculumOptimizado` para que sea visible en el detalle del historial.
+
+Toda la asesoría es **dominio-agnóstica**: los prompts de los dos pasos se generalizaron para cualquier sector y rol (técnicos y no técnicos: salud, marketing, oficios, administración, ventas, etc.).
 
 ---
 
 ## Tests y cobertura
 
 ```bash
-pnpm test               # 171 tests, ~5s
+pnpm test               # 243 tests, ~5s
 pnpm exec vitest run --coverage  # corre dentro de apps/backend
 ```
 
-| Capa                                         | Cobertura |
-| -------------------------------------------- | --------- |
-| `domain/errors`                              | 100%      |
-| `domain/services`                            | 100%      |
-| `domain/entities`                            | 98.84%    |
-| `domain/value-objects`                       | 97.32%    |
-| `application/use-cases`                      | ~100%     |
-| `infrastructure/security`                    | 100%      |
-| `infrastructure/ai/{openai,gemini}`          | 100%      |
-| `infrastructure/persistence/mongodb/mappers` | 100%      |
-| `infrastructure/persistence/mongodb` (repos) | 92.7%     |
-| `interfaces/http/routes,schemas`             | 100%      |
+| Capa                                                       | Cobertura |
+| ---------------------------------------------------------- | --------- |
+| `domain/errors`                                            | 100%      |
+| `domain/services` (incluye `CalculadorSimilitudOfertas`)   | 100%      |
+| `domain/entities` (incluye `RegistroAnalisisMatch`)        | ≥98%      |
+| `domain/value-objects`                                     | ≥97%      |
+| `application/use-cases`                                    | ~100%     |
+| `infrastructure/security` (incluye `SHA256HashCalculator`) | 100%      |
+| `infrastructure/ai/{openai,gemini}` + codecs               | 100%      |
+| `infrastructure/persistence/mongodb/mappers`               | 100%      |
+| `infrastructure/persistence/mongodb` (repos)               | ≥92%      |
+| `interfaces/http/routes,schemas`                           | 100%      |
 
-**Pirámide:**
-
-- 109 unit (dominio puro, sin mocks)
-- 56 integration (casos de uso con InMemory repos + fakes; mappers Mongo contra `mongodb-memory-server`; Puppeteer real generando PDF)
-- 6 e2e (Fastify `inject`, flujo completo register → login → CV → oferta → generar → PDF)
+**Pirámide:** unit (dominio puro + codecs IA + hash), integration (casos de uso con InMemory repos + fakes, incluyendo el flujo de cache por similitud; mappers Mongo contra `mongodb-memory-server`; Puppeteer real generando PDF), e2e (Fastify `inject`, flujo completo register → login → CV → oferta → generar → PDF).
 
 ---
 
@@ -394,20 +414,22 @@ Todos bajo prefijo `/api/v1`.
 
 - ✅ Registro/login con JWT
 - ✅ Crear CV manual + subir PDF/DOCX (parser real)
-- ✅ Pegado de oferta + análisis previo (score + keywords)
-- ✅ Generación de CV optimizado con IA (OpenAI o Gemini)
+- ✅ Pegado de oferta + análisis previo en dos pasos (score y keywords + asesoría estratégica con veredicto, fortalezas, brechas, plan de acción, riesgos ATS, skills transferibles, preguntas de entrevista, gancho narrativo)
+- ✅ Reutilización del análisis para ofertas similares (Jaccard ≥ 0.6 sobre keywords, hashCV SHA-256, TTL 30 días) — evita llamadas IA redundantes
+- ✅ Generación de CV optimizado con IA (OpenAI o Gemini), persistiendo el análisis del CV optimizado
 - ✅ Detección y rechazo de invenciones de la IA (`ValidadorIntegridadCV` → HTTP 422)
 - ✅ Rechazo de ofertas <100 palabras (HTTP 400)
 - ✅ Límite mensual respetado (HTTP 403)
 - ✅ Descarga PDF (Puppeteer)
 - ✅ Historial
+- ✅ Prompts dominio-agnósticos: el producto sirve a candidatos de cualquier industria (salud, marketing, oficios, administración, ventas, ingeniería, etc.), no solo software
 
 ### 18.2 Arquitectónicos
 
 - ✅ `domain/` no importa fuera de `domain/` (lint + grep)
 - ✅ Casos de uso no importan clases concretas de `infrastructure/`
 - ✅ Puertos en `application/ports/`
-- ✅ Puerto con 2 adaptadores: `AIProvider` → OpenAI + Gemini
+- ✅ Cuatro puertos con 2 adaptadores cada uno (OCP demostrado): `AIProvider`, `AnalizadorMatchIA`, `AsesorMatchIA`, `CVTextExtractor` → OpenAI + Gemini
 - ✅ Composition root único: `shared/container.ts`
 - ✅ Controllers sin lógica de negocio (delgados, parse → use case → presenter)
 - ✅ Errores de dominio sin status HTTP
