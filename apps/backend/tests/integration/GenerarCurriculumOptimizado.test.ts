@@ -12,6 +12,8 @@ import { InMemoryCurriculumRepository } from '@infrastructure/persistence/in-mem
 import { InMemoryOfertaTrabajoRepository } from '@infrastructure/persistence/in-memory/InMemoryOfertaTrabajoRepository.js';
 import { InMemoryCurriculumOptimizadoRepository } from '@infrastructure/persistence/in-memory/InMemoryCurriculumOptimizadoRepository.js';
 import { FakeAIProvider } from './_fakes/FakeAIProvider.js';
+import { FakeAnalizadorMatchIA } from './_fakes/FakeAnalizadorMatchIA.js';
+import { FakeAsesorMatchIA } from './_fakes/FakeAsesorMatchIA.js';
 import { LimiteUsoExcedidoError } from '@domain/errors/LimiteUsoExcedidoError.js';
 import { CurriculumInvalidoError } from '@domain/errors/CurriculumInvalidoError.js';
 import { datosCVManual, usuarioDePrueba } from './_fixtures.js';
@@ -45,8 +47,11 @@ describe('GenerarCurriculumOptimizado', () => {
     optimizados = new InMemoryCurriculumOptimizadoRepository();
   });
 
-  function nuevoCaso(ai: FakeAIProvider) {
-    return new GenerarCurriculumOptimizado(
+  function nuevoCaso(
+    ai: FakeAIProvider,
+    extras: { analizadorIA?: FakeAnalizadorMatchIA; asesorIA?: FakeAsesorMatchIA } = {},
+  ) {
+    return new GenerarCurriculumOptimizado({
       usuarios,
       curriculums,
       ofertas,
@@ -54,7 +59,9 @@ describe('GenerarCurriculumOptimizado', () => {
       ai,
       calculador,
       validador,
-    );
+      ...(extras.analizadorIA && { analizadorIA: extras.analizadorIA }),
+      ...(extras.asesorIA && { asesorIA: extras.asesorIA }),
+    });
   }
 
   it('genera un CV optimizado válido y registra el uso del usuario', async () => {
@@ -194,5 +201,90 @@ describe('GenerarCurriculumOptimizado', () => {
         ofertaId: oferta.id.valor(),
       }),
     ).rejects.toThrow(CurriculumInvalidoError);
+  });
+
+  describe('análisis detallado del optimizado', () => {
+    function aiQueOptimizaMinimamente() {
+      return new FakeAIProvider((input) =>
+        ContenidoCV.crear({
+          ...input.curriculumOriginal,
+          habilidades: [...input.curriculumOriginal.habilidades],
+          experiencias: input.curriculumOriginal.experiencias.map((e) =>
+            Experiencia.crear({
+              empresa: e.empresa,
+              puesto: e.puesto,
+              fechaInicio: e.fechaInicio,
+              fechaFin: e.fechaFin,
+              logros: input.keywordsObjetivo.map((k) => `Aporté valor con ${k} en proyectos`),
+            }),
+          ),
+          educacion: [...input.curriculumOriginal.educacion],
+          idiomas: [...input.curriculumOriginal.idiomas],
+          certificaciones: [...input.curriculumOriginal.certificaciones],
+        }),
+      );
+    }
+
+    async function arrange() {
+      const usuario = usuarioDePrueba({ limite: 5 });
+      await usuarios.guardar(usuario);
+      const cv = Curriculum.crearManual(datosCVManual(), usuario.id);
+      await curriculums.guardar(cv);
+      const oferta = ofertaPrueba(usuario.id);
+      await ofertas.guardar(oferta);
+      return { usuario, oferta };
+    }
+
+    it('devuelve analisisDetallado cuando ambos asesores IA están disponibles', async () => {
+      const { usuario, oferta } = await arrange();
+      const analizadorIA = new FakeAnalizadorMatchIA({
+        score: 90,
+        keywordsEncontradas: ['typescript'],
+        keywordsFaltantes: [],
+        sugerenciasPorSeccion: new Map(),
+      });
+      const asesorIA = new FakeAsesorMatchIA();
+
+      const out = await nuevoCaso(aiQueOptimizaMinimamente(), {
+        analizadorIA,
+        asesorIA,
+      }).ejecutar({ usuarioId: usuario.id.valor(), ofertaId: oferta.id.valor() });
+
+      expect(analizadorIA.llamadas).toHaveLength(1);
+      expect(asesorIA.llamadas).toHaveLength(1);
+      expect(out.analisisDetallado).toBeDefined();
+      expect(out.analisisDetallado?.veredicto.nivelEncaje).toBe('medio');
+    });
+
+    it('devuelve sin analisisDetallado si el asesor IA no está configurado', async () => {
+      const { usuario, oferta } = await arrange();
+
+      const out = await nuevoCaso(aiQueOptimizaMinimamente()).ejecutar({
+        usuarioId: usuario.id.valor(),
+        ofertaId: oferta.id.valor(),
+      });
+
+      expect(out.analisisDetallado).toBeUndefined();
+      expect(out.curriculumOptimizadoId).toBeDefined();
+    });
+
+    it('omite analisisDetallado pero no falla el caso de uso si la asesoría IA lanza', async () => {
+      const { usuario, oferta } = await arrange();
+      const analizadorIA = new FakeAnalizadorMatchIA({
+        score: 90,
+        keywordsEncontradas: [],
+        keywordsFaltantes: [],
+        sugerenciasPorSeccion: new Map(),
+      });
+      const asesorIA = new FakeAsesorMatchIA(new Error('LLM down'));
+
+      const out = await nuevoCaso(aiQueOptimizaMinimamente(), {
+        analizadorIA,
+        asesorIA,
+      }).ejecutar({ usuarioId: usuario.id.valor(), ofertaId: oferta.id.valor() });
+
+      expect(out.analisisDetallado).toBeUndefined();
+      expect(out.curriculumOptimizadoId).toBeDefined();
+    });
   });
 });

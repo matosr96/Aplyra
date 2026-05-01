@@ -6,6 +6,7 @@ export { UsuarioId } from './UsuarioId.js';
 export { CurriculumId } from './CurriculumId.js';
 export { OfertaId } from './OfertaId.js';
 export { CurriculumOptimizadoId } from './CurriculumOptimizadoId.js';
+export { RegistroAnalisisMatchId } from './RegistroAnalisisMatchId.js';
 export { DatosPersonales } from './DatosPersonales.js';
 export type { DatosPersonalesInput } from './DatosPersonales.js';
 export { Experiencia } from './Experiencia.js';

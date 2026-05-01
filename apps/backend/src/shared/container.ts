@@ -20,8 +20,12 @@ import { ObtenerUsuarioActual } from '../application/use-cases/ObtenerUsuarioAct
 import { RegistrarUsuario } from '../application/use-cases/RegistrarUsuario.js';
 import { GeminiProvider } from '../infrastructure/ai/gemini/GeminiProvider.js';
 import { GeminiCVTextExtractor } from '../infrastructure/ai/gemini/GeminiCVTextExtractor.js';
+import { GeminiAnalizadorMatch } from '../infrastructure/ai/gemini/GeminiAnalizadorMatch.js';
+import { GeminiAsesorMatch } from '../infrastructure/ai/gemini/GeminiAsesorMatch.js';
 import { OpenAIProvider } from '../infrastructure/ai/openai/OpenAIProvider.js';
 import { OpenAICVTextExtractor } from '../infrastructure/ai/openai/OpenAICVTextExtractor.js';
+import { OpenAIAnalizadorMatch } from '../infrastructure/ai/openai/OpenAIAnalizadorMatch.js';
+import { OpenAIAsesorMatch } from '../infrastructure/ai/openai/OpenAIAsesorMatch.js';
 import { AICVParser } from '../infrastructure/parsers/AICVParser.js';
 import { CVParserFacade } from '../infrastructure/parsers/CVParserFacade.js';
 import { DOCXCVParser } from '../infrastructure/parsers/DOCXCVParser.js';
@@ -32,15 +36,21 @@ import {
   MongoCurriculumOptimizadoRepository,
   MongoCurriculumRepository,
   MongoOfertaTrabajoRepository,
+  MongoRegistroAnalisisMatchRepository,
   MongoUsuarioRepository,
 } from '../infrastructure/persistence/mongodb/index.js';
 import { BcryptPasswordHasher } from '../infrastructure/security/BcryptPasswordHasher.js';
 import { GoogleAuthLibraryVerifier } from '../infrastructure/security/GoogleAuthLibraryVerifier.js';
 import { JWTTokenGenerator } from '../infrastructure/security/JWTTokenGenerator.js';
+import { SHA256HashCalculator } from '../infrastructure/security/SHA256HashCalculator.js';
 import type { AIProvider } from '../application/ports/AIProvider.js';
 import type { GoogleAuthVerifier } from '../application/ports/GoogleAuthVerifier.js';
 import type { CVParser } from '../application/ports/CVParser.js';
 import type { CVTextExtractor } from '../application/ports/CVTextExtractor.js';
+import type { AnalizadorMatchIA } from '../application/ports/AnalizadorMatchIA.js';
+import type { AsesorMatchIA } from '../application/ports/AsesorMatchIA.js';
+import type { HashCalculator } from '../application/ports/HashCalculator.js';
+import type { RegistroAnalisisMatchRepository } from '../application/ports/RegistroAnalisisMatchRepository.js';
 import type { CurriculumOptimizadoRepository } from '../application/ports/CurriculumOptimizadoRepository.js';
 import type { CurriculumRepository } from '../application/ports/CurriculumRepository.js';
 import type { OfertaTrabajoRepository } from '../application/ports/OfertaTrabajoRepository.js';
@@ -59,6 +69,10 @@ export interface ContainerDeps {
   tokens: TokenGenerator;
   parser: CVParser;
   ai: AIProvider;
+  analizadorMatchIA?: AnalizadorMatchIA;
+  asesorMatchIA?: AsesorMatchIA;
+  registrosAnalisisMatch?: RegistroAnalisisMatchRepository;
+  hashCalculator?: HashCalculator;
   pdf: PDFGenerator;
   google?: GoogleAuthVerifier;
 }
@@ -106,16 +120,26 @@ export function crearContainer(deps: ContainerDeps): Container {
     importarCVDesdeArchivo: new ImportarCVDesdeArchivo(deps.parser),
     crearOferta: new CrearOferta(deps.usuarios, deps.ofertas, extractor),
     listarOfertas: new ListarOfertas(deps.ofertas),
-    analizarMatch: new AnalizarMatch(deps.curriculums, deps.ofertas, calculador),
-    generarCurriculumOptimizado: new GenerarCurriculumOptimizado(
-      deps.usuarios,
-      deps.curriculums,
-      deps.ofertas,
-      deps.optimizados,
-      deps.ai,
+    analizarMatch: new AnalizarMatch({
+      curriculums: deps.curriculums,
+      ofertas: deps.ofertas,
+      calculador,
+      ...(deps.analizadorMatchIA && { analizadorIA: deps.analizadorMatchIA }),
+      ...(deps.asesorMatchIA && { asesorIA: deps.asesorMatchIA }),
+      ...(deps.registrosAnalisisMatch && { registros: deps.registrosAnalisisMatch }),
+      ...(deps.hashCalculator && { hasher: deps.hashCalculator }),
+    }),
+    generarCurriculumOptimizado: new GenerarCurriculumOptimizado({
+      usuarios: deps.usuarios,
+      curriculums: deps.curriculums,
+      ofertas: deps.ofertas,
+      optimizados: deps.optimizados,
+      ai: deps.ai,
       calculador,
       validador,
-    ),
+      ...(deps.analizadorMatchIA && { analizadorIA: deps.analizadorMatchIA }),
+      ...(deps.asesorMatchIA && { asesorIA: deps.asesorMatchIA }),
+    }),
     listarHistorial: new ListarHistorialCurriculums(deps.optimizados),
     obtenerCurriculumOptimizado: new ObtenerCurriculumOptimizado(deps.optimizados),
     descargarCurriculumPDF: new DescargarCurriculumPDF(deps.optimizados, deps.pdf),
@@ -131,10 +155,13 @@ export async function crearContainerProductivo(env: Env): Promise<ContainerProdu
     MongoCurriculumRepository.asegurarIndices(db),
     MongoOfertaTrabajoRepository.asegurarIndices(db),
     MongoCurriculumOptimizadoRepository.asegurarIndices(db),
+    MongoRegistroAnalisisMatchRepository.asegurarIndices(db),
   ]);
 
   const ai = construirAIProvider(env);
   const extractorCV = construirCVTextExtractor(env);
+  const analizadorMatchIA = construirAnalizadorMatchIA(env);
+  const asesorMatchIA = construirAsesorMatchIA(env);
   const heuristico = new CVParserFacade([new PDFCVParser(), new DOCXCVParser()]);
   const parser: CVParser = extractorCV
     ? new AICVParser({ extractor: extractorCV, fallback: heuristico })
@@ -153,6 +180,10 @@ export async function crearContainerProductivo(env: Env): Promise<ContainerProdu
     tokens: new JWTTokenGenerator({ secret: env.JWT_SECRET, expiresIn: env.JWT_EXPIRES_IN }),
     parser,
     ai,
+    ...(analizadorMatchIA && { analizadorMatchIA }),
+    ...(asesorMatchIA && { asesorMatchIA }),
+    registrosAnalisisMatch: new MongoRegistroAnalisisMatchRepository(db),
+    hashCalculator: new SHA256HashCalculator(),
     pdf,
     ...(google && { google }),
   });
@@ -190,4 +221,26 @@ function construirCVTextExtractor(env: Env): CVTextExtractor | null {
   if (!env.OPENAI_API_KEY) return null;
   const cliente = new OpenAI({ apiKey: env.OPENAI_API_KEY });
   return new OpenAICVTextExtractor(cliente, env.OPENAI_MODEL);
+}
+
+function construirAnalizadorMatchIA(env: Env): AnalizadorMatchIA | null {
+  if (env.AI_PROVIDER === 'gemini') {
+    if (!env.GEMINI_API_KEY) return null;
+    const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
+    return new GeminiAnalizadorMatch(genAI.getGenerativeModel({ model: env.GEMINI_MODEL }));
+  }
+  if (!env.OPENAI_API_KEY) return null;
+  const cliente = new OpenAI({ apiKey: env.OPENAI_API_KEY });
+  return new OpenAIAnalizadorMatch(cliente, env.OPENAI_MODEL);
+}
+
+function construirAsesorMatchIA(env: Env): AsesorMatchIA | null {
+  if (env.AI_PROVIDER === 'gemini') {
+    if (!env.GEMINI_API_KEY) return null;
+    const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
+    return new GeminiAsesorMatch(genAI.getGenerativeModel({ model: env.GEMINI_MODEL }));
+  }
+  if (!env.OPENAI_API_KEY) return null;
+  const cliente = new OpenAI({ apiKey: env.OPENAI_API_KEY });
+  return new OpenAIAsesorMatch(cliente, env.OPENAI_MODEL);
 }

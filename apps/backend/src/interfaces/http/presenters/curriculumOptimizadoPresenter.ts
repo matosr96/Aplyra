@@ -10,5 +10,6 @@ export function presentarCurriculumOptimizado(cv: CurriculumOptimizado): unknown
     mejoraPct: cv.obtenerMejoraPct(),
     version: cv.version,
     fechaGeneracion: cv.fechaGeneracion.toISOString(),
+    ...(cv.analisisDetallado && { analisisDetallado: cv.analisisDetallado }),
   };
 }

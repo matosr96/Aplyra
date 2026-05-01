@@ -7,6 +7,7 @@ import type { MatchScore } from '../value-objects/MatchScore.js';
 import type { OfertaId } from '../value-objects/OfertaId.js';
 import type { UsuarioId } from '../value-objects/UsuarioId.js';
 import type { ValidadorDeIntegridad } from '../services/contratos.js';
+import type { AnalisisDetalladoPersistido } from './RegistroAnalisisMatch.js';
 
 export interface CrearCurriculumOptimizadoInput {
   curriculumOrigenId: CurriculumId;
@@ -18,6 +19,7 @@ export interface CrearCurriculumOptimizadoInput {
   scoreOptimizado: MatchScore;
   plantilla?: Plantilla;
   version?: number;
+  analisisDetallado?: AnalisisDetalladoPersistido;
 }
 
 export interface ReconstituirCurriculumOptimizadoInput {
@@ -31,6 +33,7 @@ export interface ReconstituirCurriculumOptimizadoInput {
   scoreOptimizado: MatchScore;
   version: number;
   fechaGeneracion: Date;
+  analisisDetallado?: AnalisisDetalladoPersistido;
 }
 
 export class CurriculumOptimizado {
@@ -44,6 +47,7 @@ export class CurriculumOptimizado {
   readonly scoreOptimizado: MatchScore;
   readonly version: number;
   readonly fechaGeneracion: Date;
+  readonly analisisDetallado?: AnalisisDetalladoPersistido;
 
   private constructor(input: ReconstituirCurriculumOptimizadoInput) {
     this.id = input.id;
@@ -56,6 +60,7 @@ export class CurriculumOptimizado {
     this.scoreOptimizado = input.scoreOptimizado;
     this.version = input.version;
     this.fechaGeneracion = input.fechaGeneracion;
+    if (input.analisisDetallado) this.analisisDetallado = input.analisisDetallado;
   }
 
   static crear(
@@ -83,6 +88,7 @@ export class CurriculumOptimizado {
       scoreOptimizado: input.scoreOptimizado,
       version: input.version ?? 1,
       fechaGeneracion: ahora,
+      ...(input.analisisDetallado && { analisisDetallado: input.analisisDetallado }),
     });
   }
 

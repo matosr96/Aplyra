@@ -16,3 +16,10 @@ export type {
   CrearCurriculumOptimizadoInput,
   ReconstituirCurriculumOptimizadoInput,
 } from './CurriculumOptimizado.js';
+export { RegistroAnalisisMatch } from './RegistroAnalisisMatch.js';
+export type {
+  CrearRegistroAnalisisMatchInput,
+  ReconstituirRegistroAnalisisMatchInput,
+  AnalisisBasePersistido,
+  AnalisisDetalladoPersistido,
+} from './RegistroAnalisisMatch.js';
