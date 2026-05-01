@@ -1,6 +1,10 @@
 export { OpenAIProvider } from './openai/OpenAIProvider.js';
 export type { OpenAILike } from './openai/OpenAIProvider.js';
+export { OpenAICVTextExtractor } from './openai/OpenAICVTextExtractor.js';
 export { GeminiProvider } from './gemini/GeminiProvider.js';
 export type { GenerativeModelLike } from './gemini/GeminiProvider.js';
+export { GeminiCVTextExtractor } from './gemini/GeminiCVTextExtractor.js';
 export { PROMPT_SISTEMA, construirPromptUsuario } from './promptCV.js';
+export { PROMPT_SISTEMA_EXTRACCION, construirPromptExtraccion } from './promptCVExtraccion.js';
 export { ContenidoCVCodec } from './ContenidoCVCodec.js';
+export { DatosExtraidosCVCodec } from './DatosExtraidosCVCodec.js';
