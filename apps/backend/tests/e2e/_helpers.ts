@@ -35,7 +35,7 @@ const envBase: Env = {
   OPENAI_MODEL: 'gpt-4o-mini',
   GEMINI_MODEL: 'gemini-2.5-flash',
   AI_PROVIDER: 'openai',
-  CORS_ORIGIN: 'http://localhost:3000',
+  CORS_ORIGIN: 'http://localhost:4200',
   RATE_LIMIT_MAX: 100,
   RATE_LIMIT_WINDOW: 60_000,
   MAX_UPLOAD_SIZE_MB: 5,

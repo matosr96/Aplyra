@@ -165,10 +165,10 @@ cp apps/backend/.env.example  apps/backend/.env
 cp apps/frontend/.env.example apps/frontend/.env.local
 # editar apps/backend/.env y poner OPENAI_API_KEY (o cambiar AI_PROVIDER=gemini + GEMINI_API_KEY)
 docker compose up -d           # MongoDB en localhost:27017
-pnpm dev                       # backend → :3001, frontend → :3000
+pnpm dev                       # backend → :8080, frontend → :4200
 ```
 
-Abre `http://localhost:3000` y entra al flujo: **Crear cuenta → Crear CV → Optimizar → Descargar PDF**.
+Abre `http://localhost:4200` y entra al flujo: **Crear cuenta → Crear CV → Optimizar → Descargar PDF**.
 
 ---
 

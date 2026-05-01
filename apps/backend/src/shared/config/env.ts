@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().positive().default(3001),
+  PORT: z.coerce.number().int().positive().default(8080),
   API_PREFIX: z.string().default('/api/v1'),
   MONGODB_URI: z.string().url().or(z.string().startsWith('mongodb')),
   MONGODB_DB_NAME: z.string().default('aplyra'),
@@ -13,7 +13,7 @@ const envSchema = z.object({
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
   AI_PROVIDER: z.enum(['openai', 'gemini']).default('openai'),
-  CORS_ORIGIN: z.string().default('http://localhost:3000'),
+  CORS_ORIGIN: z.string().default('http://localhost:4200'),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
   RATE_LIMIT_WINDOW: z.coerce.number().int().positive().default(60_000),
   MAX_UPLOAD_SIZE_MB: z.coerce.number().int().positive().default(5),
