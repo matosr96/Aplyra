@@ -89,6 +89,34 @@ export class ApiClient {
   getBlob(path: string): Promise<Blob> {
     return this.request<Blob>('GET', path, { auth: true, binary: true });
   }
+
+  async postMultipart<T>(path: string, formData: FormData): Promise<T> {
+    const headers: Record<string, string> = {};
+    const token = this.obtenerToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const response = await fetch(`${this.baseURL}${path}`, {
+      method: 'POST',
+      headers,
+      body: formData,
+    });
+
+    if (response.status === 204) return undefined as T;
+
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      const err = (
+        data as { error?: { codigo?: string; mensaje?: string; detalles?: unknown } } | null
+      )?.error;
+      throw new ApiError(
+        response.status,
+        err?.codigo ?? 'UNKNOWN',
+        err?.mensaje ?? `Error ${response.status}`,
+        err?.detalles,
+      );
+    }
+    return data as T;
+  }
 }
 
 const baseURL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080/api/v1';

@@ -23,3 +23,11 @@ export interface GuardarPerfilBody {
 export async function guardarPerfil(body: GuardarPerfilBody): Promise<{ creadoAhora: boolean }> {
   return api.request<{ creadoAhora: boolean }>('PUT', '/perfil', { body });
 }
+
+export type PerfilImportado = Omit<GuardarPerfilBody, 'titulo'>;
+
+export async function importarPerfilDesdeArchivo(file: File): Promise<PerfilImportado> {
+  const formData = new FormData();
+  formData.append('file', file);
+  return api.postMultipart<PerfilImportado>('/perfil/import', formData);
+}

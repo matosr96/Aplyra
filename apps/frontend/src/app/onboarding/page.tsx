@@ -1,9 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { obtenerPerfil, guardarPerfil, type GuardarPerfilBody } from '@/lib/perfil';
+import {
+  obtenerPerfil,
+  guardarPerfil,
+  importarPerfilDesdeArchivo,
+  type GuardarPerfilBody,
+  type PerfilImportado,
+} from '@/lib/perfil';
 import { useApiError } from '@/hooks/useApiError';
 import {
   NIVELES_HABILIDAD,
@@ -92,6 +98,65 @@ export default function OnboardingPage() {
   const [idiomaNombre, setIdiomaNombre] = useState('');
   const [idiomaNivel, setIdiomaNivel] = useState<NivelIdioma>('B2');
   const [idiomas, setIdiomas] = useState<Array<{ nombre: string; nivel: NivelIdioma }>>([]);
+
+  // Importación desde PDF/DOCX
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importando, setImportando] = useState(false);
+  const [errorImport, setErrorImport] = useState<string | null>(null);
+  const [okImport, setOkImport] = useState(false);
+
+  function aplicarPerfilImportado(p: PerfilImportado): void {
+    setNombreCompleto(p.datosPersonales.nombreCompleto);
+    setEmail(p.datosPersonales.email);
+    setTelefono(telefonoDesdeCadena(p.datosPersonales.telefono));
+    setUbicacion(ubicacionDesdeCadena(p.datosPersonales.ubicacion));
+    setLinkedin(p.datosPersonales.linkedin ?? '');
+    if (p.experiencias.length > 0) {
+      setExperiencias(
+        p.experiencias.map((e) => ({
+          empresa: e.empresa,
+          puesto: e.puesto,
+          fechaInicio: e.fechaInicio.slice(0, 10),
+          fechaFin: e.fechaFin?.slice(0, 10) ?? '',
+          logros: e.logros.join('\n'),
+        })),
+      );
+    }
+    if (p.educacion.length > 0) {
+      setEducacion(
+        p.educacion.map((e) => ({
+          institucion: e.institucion,
+          titulo: e.titulo,
+          fechaInicio: e.fechaInicio.slice(0, 10),
+          fechaFin: e.fechaFin?.slice(0, 10) ?? '',
+        })),
+      );
+    }
+    setSkills(p.habilidades.map((h) => ({ nombre: h.nombre, nivel: h.nivel })));
+    setIdiomas(p.idiomas.map((i) => ({ nombre: i.nombre, nivel: i.nivel })));
+  }
+
+  async function manejarArchivoImportado(file: File): Promise<void> {
+    setErrorImport(null);
+    setOkImport(false);
+    if (file.size > 5 * 1024 * 1024) {
+      setErrorImport('El archivo supera los 5 MB.');
+      return;
+    }
+    setImportando(true);
+    try {
+      const datos = await importarPerfilDesdeArchivo(file);
+      aplicarPerfilImportado(datos);
+      setOkImport(true);
+    } catch (err) {
+      setErrorImport(
+        err instanceof Error ? err.message : 'No pudimos procesar el archivo. Intenta otro.',
+      );
+    } finally {
+      setImportando(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  }
 
   // Pre-rellenar si ya hay perfil (modo edición)
   useEffect(() => {
@@ -246,6 +311,44 @@ export default function OnboardingPage() {
           <CardContent className="space-y-5">
             {paso === 'datos' && (
               <div className="space-y-4">
+                <div className="rounded-xl border border-brand/20 bg-brand/5 p-4">
+                  <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <div>
+                      <p className="font-medium text-ink">¿Ya tienes un CV?</p>
+                      <p className="text-sm text-ink-soft">
+                        Súbelo en PDF o DOCX y la IA pre-rellena este formulario por ti. Después
+                        revisas y ajustas.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) void manejarArchivoImportado(file);
+                        }}
+                      />
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={importando}
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        {importando ? 'Procesando…' : 'Subir CV'}
+                      </Button>
+                    </div>
+                  </div>
+                  {errorImport && <p className="mt-3 text-sm text-rose-600">{errorImport}</p>}
+                  {okImport && !errorImport && (
+                    <p className="mt-3 text-sm text-emerald-700">
+                      Listo. Revisa los campos y completa lo que falte.
+                    </p>
+                  )}
+                </div>
+
                 <div className="grid gap-4 md:grid-cols-2">
                   <div className="md:col-span-2">
                     <Label htmlFor="nombre">Nombre completo</Label>
