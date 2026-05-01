@@ -4,8 +4,8 @@
 
 :root {
   color-scheme: light;
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'Montserrat', system-ui, sans-serif;
+  --font-display: 'Montserrat', system-ui, sans-serif;
 }
 
 html,
@@ -14,11 +14,6 @@ body {
 }
 
 body {
-  font-feature-settings:
-    'cv11',
-    'ss01',
-    'ss03',
-    'cv02';
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }

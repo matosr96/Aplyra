@@ -1,18 +1,18 @@
 import type { Metadata } from 'next';
-import { Roboto } from 'next/font/google';
+import { Montserrat } from 'next/font/google';
 import { AuthProvider } from '@/contexts/AuthContext';
 import './globals.css';
 
-const roboto = Roboto({
+const montserrat = Montserrat({
   subsets: ['latin'],
-  weight: ['400', '500', '700', '900'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-sans',
   display: 'swap',
 });
 
-const robotoDisplay = Roboto({
+const montserratDisplay = Montserrat({
   subsets: ['latin'],
-  weight: ['400', '500', '700', '900'],
+  weight: ['500', '600', '700', '800'],
   variable: '--font-display',
   display: 'swap',
 });
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${roboto.variable} ${robotoDisplay.variable}`}>
+    <html lang="es" className={`${montserrat.variable} ${montserratDisplay.variable}`}>
       <body className="min-h-full bg-surface text-ink antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>
