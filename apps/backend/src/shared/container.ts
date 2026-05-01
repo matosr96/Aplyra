@@ -19,7 +19,10 @@ import { ObtenerPerfil } from '../application/use-cases/ObtenerPerfil.js';
 import { ObtenerUsuarioActual } from '../application/use-cases/ObtenerUsuarioActual.js';
 import { RegistrarUsuario } from '../application/use-cases/RegistrarUsuario.js';
 import { GeminiProvider } from '../infrastructure/ai/gemini/GeminiProvider.js';
+import { GeminiCVTextExtractor } from '../infrastructure/ai/gemini/GeminiCVTextExtractor.js';
 import { OpenAIProvider } from '../infrastructure/ai/openai/OpenAIProvider.js';
+import { OpenAICVTextExtractor } from '../infrastructure/ai/openai/OpenAICVTextExtractor.js';
+import { AICVParser } from '../infrastructure/parsers/AICVParser.js';
 import { CVParserFacade } from '../infrastructure/parsers/CVParserFacade.js';
 import { DOCXCVParser } from '../infrastructure/parsers/DOCXCVParser.js';
 import { PDFCVParser } from '../infrastructure/parsers/PDFCVParser.js';
@@ -37,6 +40,7 @@ import { JWTTokenGenerator } from '../infrastructure/security/JWTTokenGenerator.
 import type { AIProvider } from '../application/ports/AIProvider.js';
 import type { GoogleAuthVerifier } from '../application/ports/GoogleAuthVerifier.js';
 import type { CVParser } from '../application/ports/CVParser.js';
+import type { CVTextExtractor } from '../application/ports/CVTextExtractor.js';
 import type { CurriculumOptimizadoRepository } from '../application/ports/CurriculumOptimizadoRepository.js';
 import type { CurriculumRepository } from '../application/ports/CurriculumRepository.js';
 import type { OfertaTrabajoRepository } from '../application/ports/OfertaTrabajoRepository.js';
@@ -130,6 +134,11 @@ export async function crearContainerProductivo(env: Env): Promise<ContainerProdu
   ]);
 
   const ai = construirAIProvider(env);
+  const extractorCV = construirCVTextExtractor(env);
+  const heuristico = new CVParserFacade([new PDFCVParser(), new DOCXCVParser()]);
+  const parser: CVParser = extractorCV
+    ? new AICVParser({ extractor: extractorCV, fallback: heuristico })
+    : heuristico;
   const pdf = new PuppeteerPDFGenerator();
   const google = env.GOOGLE_CLIENT_ID
     ? new GoogleAuthLibraryVerifier(env.GOOGLE_CLIENT_ID)
@@ -142,7 +151,7 @@ export async function crearContainerProductivo(env: Env): Promise<ContainerProdu
     optimizados: new MongoCurriculumOptimizadoRepository(db),
     hasher: new BcryptPasswordHasher(),
     tokens: new JWTTokenGenerator({ secret: env.JWT_SECRET, expiresIn: env.JWT_EXPIRES_IN }),
-    parser: new CVParserFacade([new PDFCVParser(), new DOCXCVParser()]),
+    parser,
     ai,
     pdf,
     ...(google && { google }),
@@ -170,4 +179,15 @@ function construirAIProvider(env: Env): AIProvider {
   }
   const cliente = new OpenAI({ apiKey: env.OPENAI_API_KEY });
   return new OpenAIProvider(cliente, env.OPENAI_MODEL);
+}
+
+function construirCVTextExtractor(env: Env): CVTextExtractor | null {
+  if (env.AI_PROVIDER === 'gemini') {
+    if (!env.GEMINI_API_KEY) return null;
+    const genAI = new GoogleGenerativeAI(env.GEMINI_API_KEY);
+    return new GeminiCVTextExtractor(genAI.getGenerativeModel({ model: env.GEMINI_MODEL }));
+  }
+  if (!env.OPENAI_API_KEY) return null;
+  const cliente = new OpenAI({ apiKey: env.OPENAI_API_KEY });
+  return new OpenAICVTextExtractor(cliente, env.OPENAI_MODEL);
 }
