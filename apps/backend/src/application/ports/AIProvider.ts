@@ -7,6 +7,7 @@ export interface OptimizarCVInput {
   descripcionOferta: string;
   keywordsObjetivo: readonly string[];
   idioma: IdiomaCV;
+  feedbackPreviosIntentos?: readonly string[];
 }
 
 export interface AIProvider {

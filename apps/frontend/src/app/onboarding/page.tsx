@@ -104,6 +104,7 @@ export default function OnboardingPage() {
   const [importando, setImportando] = useState(false);
   const [errorImport, setErrorImport] = useState<string | null>(null);
   const [okImport, setOkImport] = useState(false);
+  const AUTOSAVE_KEY = 'aplyra_onboarding_draft';
 
   function aplicarPerfilImportado(p: PerfilImportado): void {
     setNombreCompleto(p.datosPersonales.nombreCompleto);
@@ -158,8 +159,27 @@ export default function OnboardingPage() {
     }
   }
 
-  // Pre-rellenar si ya hay perfil (modo edición)
+  // Pre-rellenar si hay borrador local o perfil existente
   useEffect(() => {
+    const draftStr = localStorage.getItem(AUTOSAVE_KEY);
+    if (draftStr) {
+      try {
+        const draft = JSON.parse(draftStr);
+        setNombreCompleto(draft.nombreCompleto ?? '');
+        setEmail(draft.email ?? '');
+        setTelefono(draft.telefono ?? { indicativoPaisIso: '', numero: '' });
+        setUbicacion(draft.ubicacion ?? { paisIso: '', estadoIso: '', ciudad: '' });
+        setLinkedin(draft.linkedin ?? '');
+        if (draft.experiencias?.length) setExperiencias(draft.experiencias);
+        if (draft.educacion?.length) setEducacion(draft.educacion);
+        if (draft.skills?.length) setSkills(draft.skills);
+        if (draft.idiomas?.length) setIdiomas(draft.idiomas);
+        return; // Usar el borrador local en vez de buscar el servidor
+      } catch {
+        // Ignorar errores de parseo
+      }
+    }
+
     obtenerPerfil()
       .then((p) => {
         if (!p) return;
@@ -194,6 +214,41 @@ export default function OnboardingPage() {
       })
       .catch(() => null);
   }, []);
+
+  // Guardar borrador automáticamente al cambiar los datos
+  useEffect(() => {
+    // Evitar guardar un borrador vacío al cargar si no hemos modificado nada
+    if (!nombreCompleto && !email && experiencias.length === 1 && !experiencias[0].empresa) return;
+
+    const timer = setTimeout(() => {
+      localStorage.setItem(
+        AUTOSAVE_KEY,
+        JSON.stringify({
+          nombreCompleto,
+          email,
+          telefono,
+          ubicacion,
+          linkedin,
+          experiencias,
+          educacion,
+          skills,
+          idiomas,
+        }),
+      );
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [
+    nombreCompleto,
+    email,
+    telefono,
+    ubicacion,
+    linkedin,
+    experiencias,
+    educacion,
+    skills,
+    idiomas,
+  ]);
 
   function puedeAvanzar(): boolean {
     if (paso === 'datos') return nombreCompleto.trim().length >= 2 && email.includes('@');
@@ -245,6 +300,7 @@ export default function OnboardingPage() {
         certificaciones: [],
       };
       await guardarPerfil(body);
+      localStorage.removeItem(AUTOSAVE_KEY);
       const destino = params.get('from') ?? '/dashboard';
       router.push(destino);
     } catch (err) {

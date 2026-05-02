@@ -1,12 +1,15 @@
 import { ContenidoCV } from '../../domain/value-objects/ContenidoCV.js';
 import { CurriculumOptimizado } from '../../domain/entities/CurriculumOptimizado.js';
 import { CurriculumNoEncontradoError } from '../../domain/errors/CurriculumNoEncontradoError.js';
+import { GeneracionOptimizadaFallidaError } from '../../domain/errors/GeneracionOptimizadaFallidaError.js';
 import { LimiteUsoExcedidoError } from '../../domain/errors/LimiteUsoExcedidoError.js';
 import { UsuarioNoEncontradoError } from '../../domain/errors/UsuarioNoEncontradoError.js';
 import { OfertaId } from '../../domain/value-objects/OfertaId.js';
 import { Plantilla } from '../../domain/value-objects/Plantilla.js';
 import { UsuarioId } from '../../domain/value-objects/UsuarioId.js';
 import { asegurarPropietario } from '../policies/autorizar.js';
+import { ComparadorCV } from '../../domain/services/ComparadorCV.js';
+import type { ResumenCambios } from '../../domain/services/ComparadorCV.js';
 import type { CalculadorMatch } from '../../domain/services/CalculadorMatch.js';
 import type { ValidadorDeIntegridad } from '../../domain/services/contratos.js';
 import type { OfertaTrabajo } from '../../domain/entities/OfertaTrabajo.js';
@@ -18,6 +21,8 @@ import type { CurriculumOptimizadoRepository } from '../ports/CurriculumOptimiza
 import type { CurriculumRepository } from '../ports/CurriculumRepository.js';
 import type { OfertaTrabajoRepository } from '../ports/OfertaTrabajoRepository.js';
 import type { UsuarioRepository } from '../ports/UsuarioRepository.js';
+
+const MAX_INTENTOS_GENERACION = 3;
 
 export interface GenerarCurriculumOptimizadoInput {
   usuarioId: string;
@@ -33,6 +38,8 @@ export interface GenerarCurriculumOptimizadoOutput {
   mejoraPct: number;
   plantilla: string;
   fechaGeneracion: string;
+  esRegeneracion: boolean;
+  resumenCambios?: ResumenCambios;
   analisisDetallado?: AsesoriaMatchIAResultado;
 }
 
@@ -82,9 +89,15 @@ export class GenerarCurriculumOptimizado {
     input: GenerarCurriculumOptimizadoInput,
   ): Promise<GenerarCurriculumOptimizadoOutput> {
     const usuarioId = UsuarioId.desdeString(input.usuarioId);
+    const ofertaId = OfertaId.desdeString(input.ofertaId);
+
     const usuario = await this.usuarios.buscarPorId(usuarioId);
     if (!usuario) throw new UsuarioNoEncontradoError(input.usuarioId);
-    if (!usuario.puedeGenerarOptimizacion()) {
+
+    // Si ya se optimizó esta oferta antes, es una re-generación gratuita
+    const esRegeneracion = await this.optimizados.existeParaOferta(usuarioId, ofertaId);
+
+    if (!esRegeneracion && !usuario.puedeGenerarOptimizacion()) {
       throw new LimiteUsoExcedidoError(usuario.usosMesActual, usuario.limiteUsoMensual);
     }
 
@@ -92,7 +105,7 @@ export class GenerarCurriculumOptimizado {
     if (!cv) throw new CurriculumNoEncontradoError(input.usuarioId);
 
     const oferta = asegurarPropietario(
-      await this.ofertas.buscarPorId(OfertaId.desdeString(input.ofertaId)),
+      await this.ofertas.buscarPorId(ofertaId),
       usuarioId,
       () => new CurriculumNoEncontradoError(input.ofertaId),
     );
@@ -100,24 +113,22 @@ export class GenerarCurriculumOptimizado {
     const plantilla = input.plantilla ? Plantilla.crear(input.plantilla) : Plantilla.defecto();
     const analisisOriginal = this.calculador.calcular(cv, oferta);
 
-    const contenidoOptimizado = await this.ai.optimizarCurriculum({
-      curriculumOriginal: cv.contenido,
-      descripcionOferta: oferta.descripcion,
-      keywordsObjetivo: oferta.keywordsExtraidas,
-      idioma: input.idioma ?? 'es',
-    });
-
-    const contenidoNormalizado = ContenidoCV.crear({
-      datosPersonales: contenidoOptimizado.datosPersonales,
-      experiencias: [...contenidoOptimizado.experiencias],
-      educacion: [...contenidoOptimizado.educacion],
-      habilidades: [...contenidoOptimizado.habilidades],
-      idiomas: [...contenidoOptimizado.idiomas],
-      certificaciones: [...contenidoOptimizado.certificaciones],
-    });
+    const contenidoNormalizado = await this.generarConReintento(
+      cv.contenido,
+      oferta,
+      input.idioma ?? 'es',
+    );
 
     const scoreOptimizado = this.calculador.calcularScore(contenidoNormalizado, oferta);
     const detallado = await this.intentarAsesoriaSobreOptimizado(contenidoNormalizado, oferta);
+
+    // Calcular resumen de cambios comparando CV original con optimizado
+    const comparador = new ComparadorCV();
+    const resumenCambios = comparador.resumir(
+      cv.contenido,
+      contenidoNormalizado,
+      oferta.keywordsExtraidas,
+    );
 
     const cvOpt = CurriculumOptimizado.crear(
       {
@@ -129,6 +140,7 @@ export class GenerarCurriculumOptimizado {
         scoreOriginal: analisisOriginal.score,
         scoreOptimizado,
         plantilla,
+        resumenCambios,
         ...(detallado && {
           analisisDetallado: detallado as unknown as AnalisisDetalladoPersistido,
         }),
@@ -137,8 +149,12 @@ export class GenerarCurriculumOptimizado {
     );
 
     await this.optimizados.guardar(cvOpt);
-    usuario.registrarUso();
-    await this.usuarios.guardar(usuario);
+
+    // Solo cobrar crédito si NO es una re-generación
+    if (!esRegeneracion) {
+      usuario.registrarUso();
+      await this.usuarios.guardar(usuario);
+    }
 
     const output: GenerarCurriculumOptimizadoOutput = {
       curriculumOptimizadoId: cvOpt.id.valor(),
@@ -147,9 +163,63 @@ export class GenerarCurriculumOptimizado {
       mejoraPct: cvOpt.obtenerMejoraPct(),
       plantilla: cvOpt.plantilla.valor(),
       fechaGeneracion: cvOpt.fechaGeneracion.toISOString(),
+      esRegeneracion,
+      resumenCambios,
     };
     if (detallado) output.analisisDetallado = detallado;
     return output;
+  }
+
+  private async generarConReintento(
+    cvOrigen: ContenidoCV,
+    oferta: OfertaTrabajo,
+    idioma: IdiomaCV,
+  ): Promise<ContenidoCV> {
+    let feedback: string[] = [];
+
+    for (let intento = 1; intento <= MAX_INTENTOS_GENERACION; intento++) {
+      let contenidoOptimizado: ContenidoCV;
+      try {
+        contenidoOptimizado = await this.ai.optimizarCurriculum({
+          curriculumOriginal: cvOrigen,
+          descripcionOferta: oferta.descripcion,
+          keywordsObjetivo: oferta.keywordsExtraidas,
+          idioma,
+          ...(feedback.length > 0 && { feedbackPreviosIntentos: feedback }),
+        });
+      } catch (err) {
+        this.logger?.warn('GenerarCurriculumOptimizado: la IA falló al generar el CV.', {
+          intento,
+          error: err instanceof Error ? err.message : String(err),
+        });
+        if (intento === MAX_INTENTOS_GENERACION) {
+          throw new GeneracionOptimizadaFallidaError();
+        }
+        continue;
+      }
+
+      const contenidoNormalizado = ContenidoCV.crear({
+        datosPersonales: contenidoOptimizado.datosPersonales,
+        experiencias: [...contenidoOptimizado.experiencias],
+        educacion: [...contenidoOptimizado.educacion],
+        habilidades: [...contenidoOptimizado.habilidades],
+        idiomas: [...contenidoOptimizado.idiomas],
+        certificaciones: [...contenidoOptimizado.certificaciones],
+      });
+
+      const validacion = this.validador.validar(cvOrigen, contenidoNormalizado);
+      if (validacion.valido) {
+        return contenidoNormalizado;
+      }
+
+      feedback = [...validacion.problemas];
+      this.logger?.warn(
+        'GenerarCurriculumOptimizado: validación de integridad falló, reintentando con feedback al modelo.',
+        { intento, problemas: feedback },
+      );
+    }
+
+    throw new GeneracionOptimizadaFallidaError();
   }
 
   private async intentarAsesoriaSobreOptimizado(

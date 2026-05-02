@@ -21,6 +21,7 @@ export class RegistrarUsuario {
   constructor(
     private readonly usuarios: UsuarioRepository,
     private readonly hasher: PasswordHasher,
+    private readonly limiteMensualPorDefecto?: number,
   ) {}
 
   async ejecutar(input: RegistrarUsuarioInput): Promise<RegistrarUsuarioOutput> {
@@ -32,7 +33,14 @@ export class RegistrarUsuario {
     }
 
     const passwordHash = await this.hasher.hashear(password);
-    const usuario = Usuario.crear({ email, nombre: input.nombre, passwordHash });
+    const usuario = Usuario.crear({
+      email,
+      nombre: input.nombre,
+      passwordHash,
+      ...(this.limiteMensualPorDefecto !== undefined && {
+        limiteUsoMensual: this.limiteMensualPorDefecto,
+      }),
+    });
     await this.usuarios.guardar(usuario);
 
     return {

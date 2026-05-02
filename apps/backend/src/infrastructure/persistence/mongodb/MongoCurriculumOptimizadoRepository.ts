@@ -40,4 +40,12 @@ export class MongoCurriculumOptimizadoRepository implements CurriculumOptimizado
       .toArray();
     return docs.map(CurriculumOptimizadoMapper.toDomain);
   }
+
+  async existeParaOferta(usuarioId: UsuarioId, ofertaId: OfertaId): Promise<boolean> {
+    const cuenta = await this.coleccion.countDocuments(
+      { usuarioId: usuarioId.valor(), ofertaId: ofertaId.valor() },
+      { limit: 1 },
+    );
+    return cuenta > 0;
+  }
 }

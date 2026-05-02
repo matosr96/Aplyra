@@ -3,7 +3,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { CalculadorMatch } from '../domain/services/CalculadorMatch.js';
 import { ExtractorKeywords } from '../domain/services/ExtractorKeywords.js';
 import { ValidadorIntegridadCV } from '../domain/services/ValidadorIntegridadCV.js';
-import { AnalizarMatch } from '../application/use-cases/AnalizarMatch.js';
+import { AnalizarMatch, type Logger } from '../application/use-cases/AnalizarMatch.js';
 import { AutenticarConGoogle } from '../application/use-cases/AutenticarConGoogle.js';
 import { AutenticarUsuario } from '../application/use-cases/AutenticarUsuario.js';
 import { ConsultarLimiteUso } from '../application/use-cases/ConsultarLimiteUso.js';
@@ -75,6 +75,8 @@ export interface ContainerDeps {
   hashCalculator?: HashCalculator;
   pdf: PDFGenerator;
   google?: GoogleAuthVerifier;
+  logger?: Logger;
+  limiteOptimizacionesMensualesPorDefecto?: number;
 }
 
 export interface Container {
@@ -109,7 +111,11 @@ export function crearContainer(deps: ContainerDeps): Container {
   return {
     tokens: deps.tokens,
     usuarios: deps.usuarios,
-    registrarUsuario: new RegistrarUsuario(deps.usuarios, deps.hasher),
+    registrarUsuario: new RegistrarUsuario(
+      deps.usuarios,
+      deps.hasher,
+      deps.limiteOptimizacionesMensualesPorDefecto,
+    ),
     autenticarUsuario: new AutenticarUsuario(deps.usuarios, deps.hasher, deps.tokens),
     autenticarConGoogle: deps.google
       ? new AutenticarConGoogle(deps.usuarios, deps.google, deps.tokens)
@@ -128,6 +134,7 @@ export function crearContainer(deps: ContainerDeps): Container {
       ...(deps.asesorMatchIA && { asesorIA: deps.asesorMatchIA }),
       ...(deps.registrosAnalisisMatch && { registros: deps.registrosAnalisisMatch }),
       ...(deps.hashCalculator && { hasher: deps.hashCalculator }),
+      ...(deps.logger && { logger: deps.logger }),
     }),
     generarCurriculumOptimizado: new GenerarCurriculumOptimizado({
       usuarios: deps.usuarios,
@@ -140,7 +147,7 @@ export function crearContainer(deps: ContainerDeps): Container {
       ...(deps.analizadorMatchIA && { analizadorIA: deps.analizadorMatchIA }),
       ...(deps.asesorMatchIA && { asesorIA: deps.asesorMatchIA }),
     }),
-    listarHistorial: new ListarHistorialCurriculums(deps.optimizados),
+    listarHistorial: new ListarHistorialCurriculums(deps.optimizados, deps.ofertas),
     obtenerCurriculumOptimizado: new ObtenerCurriculumOptimizado(deps.optimizados),
     descargarCurriculumPDF: new DescargarCurriculumPDF(deps.optimizados, deps.pdf),
     consultarLimiteUso: new ConsultarLimiteUso(deps.usuarios),
@@ -171,6 +178,12 @@ export async function crearContainerProductivo(env: Env): Promise<ContainerProdu
     ? new GoogleAuthLibraryVerifier(env.GOOGLE_CLIENT_ID)
     : undefined;
 
+  const loggerConsola: Logger = {
+    warn(mensaje, meta) {
+      console.warn(JSON.stringify({ level: 'warn', mensaje, ...(meta ?? {}) }));
+    },
+  };
+
   const base = crearContainer({
     usuarios: new MongoUsuarioRepository(db),
     curriculums: new MongoCurriculumRepository(db),
@@ -186,6 +199,8 @@ export async function crearContainerProductivo(env: Env): Promise<ContainerProdu
     hashCalculator: new SHA256HashCalculator(),
     pdf,
     ...(google && { google }),
+    logger: loggerConsola,
+    limiteOptimizacionesMensualesPorDefecto: env.OPTIMIZACIONES_MENSUALES_FREE,
   });
 
   return {

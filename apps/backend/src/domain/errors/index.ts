@@ -6,6 +6,7 @@ export { IdInvalidoError } from './IdInvalidoError.js';
 export { LimiteUsoExcedidoError } from './LimiteUsoExcedidoError.js';
 export { OfertaInsuficienteError } from './OfertaInsuficienteError.js';
 export { CurriculumInvalidoError } from './CurriculumInvalidoError.js';
+export { GeneracionOptimizadaFallidaError } from './GeneracionOptimizadaFallidaError.js';
 export { UsuarioNoEncontradoError } from './UsuarioNoEncontradoError.js';
 export { CurriculumNoEncontradoError } from './CurriculumNoEncontradoError.js';
 export { CredencialesInvalidasError } from './CredencialesInvalidasError.js';

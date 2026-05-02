@@ -39,6 +39,7 @@ const envBase: Env = {
   RATE_LIMIT_MAX: 100,
   RATE_LIMIT_WINDOW: 60_000,
   MAX_UPLOAD_SIZE_MB: 5,
+  OPTIMIZACIONES_MENSUALES_FREE: 1,
 };
 
 export async function montarE2E(overrides: Partial<ContainerDeps> = {}): Promise<E2EFixture> {

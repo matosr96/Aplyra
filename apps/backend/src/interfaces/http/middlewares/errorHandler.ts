@@ -3,6 +3,7 @@ import { CredencialesInvalidasError } from '../../../domain/errors/CredencialesI
 import { CurriculumInvalidoError } from '../../../domain/errors/CurriculumInvalidoError.js';
 import { CurriculumNoEncontradoError } from '../../../domain/errors/CurriculumNoEncontradoError.js';
 import { DomainError } from '../../../domain/errors/DomainError.js';
+import { GeneracionOptimizadaFallidaError } from '../../../domain/errors/GeneracionOptimizadaFallidaError.js';
 import { EmailInvalidoError } from '../../../domain/errors/EmailInvalidoError.js';
 import { EmailYaRegistradoError } from '../../../domain/errors/EmailYaRegistradoError.js';
 import { IdInvalidoError } from '../../../domain/errors/IdInvalidoError.js';
@@ -38,8 +39,12 @@ function mapearStatus(error: DomainError): number {
   }
   if (error instanceof EmailYaRegistradoError || error instanceof PerfilYaExisteError) return 409;
   if (error instanceof CurriculumInvalidoError) return 422;
+  if (error instanceof GeneracionOptimizadaFallidaError) return 503;
   return 500;
 }
+
+const MENSAJE_GENERICO_GENERACION =
+  'No pudimos generar tu CV optimizado en este momento. Vuelve a intentarlo en unos segundos.';
 
 function manejar(error: FastifyError | Error, request: FastifyRequest, reply: FastifyReply): void {
   if (error instanceof ZodError) {
@@ -56,6 +61,20 @@ function manejar(error: FastifyError | Error, request: FastifyRequest, reply: Fa
 
   if (error instanceof DomainError) {
     const status = mapearStatus(error);
+    // Defensa en profundidad: nunca exponer al usuario que la IA "inventó" cosas.
+    // El detalle técnico queda en logs; al cliente le mostramos el mismo mensaje
+    // de "no pudimos generar, reintenta" que para el resto de fallos del flujo.
+    if (error instanceof CurriculumInvalidoError) {
+      request.log.warn(
+        { problemas: error.problemas },
+        'CurriculumInvalidoError escapó del retry; devolviendo mensaje genérico al cliente.',
+      );
+      const cuerpo: RespuestaError = {
+        error: { codigo: 'GENERACION_OPTIMIZADA_FALLIDA', mensaje: MENSAJE_GENERICO_GENERACION },
+      };
+      reply.code(503).send(cuerpo);
+      return;
+    }
     const cuerpo: RespuestaError = {
       error: { codigo: error.codigo, mensaje: error.message },
     };

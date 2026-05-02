@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Country, State, City } from 'country-state-city';
 import { Label } from '@/components/ui/input';
-import { Select } from '@/components/ui/select';
+import { Combobox } from '@/components/ui/combobox';
 
 export interface Ubicacion {
   paisIso: string; // 'CO'
@@ -57,16 +57,37 @@ export function LocationFields({ valor, onChange }: Props) {
     return [...prioritarios, ...resto];
   }, []);
 
+  const paisesOptions = useMemo(() => {
+    return paises.map((c) => ({
+      value: c.isoCode,
+      label: `${PRIORIDAD.includes(c.isoCode) ? '★ ' : ''}${c.name}`,
+    }));
+  }, [paises]);
+
   const estados = useMemo(
     () => (valor.paisIso ? State.getStatesOfCountry(valor.paisIso) : []),
     [valor.paisIso],
   );
+
+  const estadosOptions = useMemo(() => {
+    return estados.map((s) => ({
+      value: s.isoCode,
+      label: s.name,
+    }));
+  }, [estados]);
 
   const ciudadesCalculadas = useMemo(
     () =>
       valor.paisIso && valor.estadoIso ? City.getCitiesOfState(valor.paisIso, valor.estadoIso) : [],
     [valor.paisIso, valor.estadoIso],
   );
+
+  const ciudadesOptions = useMemo(() => {
+    return ciudadesCalculadas.map((c) => ({
+      value: c.name,
+      label: c.name,
+    }));
+  }, [ciudadesCalculadas]);
 
   const [ciudadLibre, setCiudadLibre] = useState(false);
 
@@ -78,35 +99,24 @@ export function LocationFields({ valor, onChange }: Props) {
     <div className="grid gap-4 md:grid-cols-3">
       <div>
         <Label>País</Label>
-        <Select
+        <Combobox
+          options={paisesOptions}
           value={valor.paisIso}
-          onChange={(e) => onChange({ paisIso: e.target.value, estadoIso: '', ciudad: '' })}
-        >
-          <option value="">Selecciona…</option>
-          {paises.map((c, i) => (
-            <option key={c.isoCode} value={c.isoCode}>
-              {PRIORIDAD.includes(c.isoCode) ? '★ ' : ''}
-              {c.name}
-              {i === PRIORIDAD.length - 1 ? '' : ''}
-            </option>
-          ))}
-        </Select>
+          onChange={(val) => onChange({ paisIso: val, estadoIso: '', ciudad: '' })}
+          placeholder="Selecciona país…"
+        />
       </div>
 
       <div>
         <Label>Departamento / Estado</Label>
-        <Select
+        <Combobox
+          options={estadosOptions}
           value={valor.estadoIso}
-          onChange={(e) => onChange({ ...valor, estadoIso: e.target.value, ciudad: '' })}
+          onChange={(val) => onChange({ ...valor, estadoIso: val, ciudad: '' })}
           disabled={!valor.paisIso || estados.length === 0}
-        >
-          <option value="">{estados.length === 0 ? 'No aplica' : 'Selecciona…'}</option>
-          {estados.map((s) => (
-            <option key={s.isoCode} value={s.isoCode}>
-              {s.name}
-            </option>
-          ))}
-        </Select>
+          placeholder={estados.length === 0 ? 'No aplica' : 'Selecciona estado…'}
+          emptyText="No hay estados disponibles"
+        />
       </div>
 
       <div>
@@ -121,17 +131,13 @@ export function LocationFields({ valor, onChange }: Props) {
             className="w-full rounded-lg border border-ink/15 bg-white px-3.5 py-2.5 text-sm text-ink shadow-inner-soft focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:opacity-60"
           />
         ) : (
-          <Select
+          <Combobox
+            options={ciudadesOptions}
             value={valor.ciudad}
-            onChange={(e) => onChange({ ...valor, ciudad: e.target.value })}
-          >
-            <option value="">Selecciona…</option>
-            {ciudadesCalculadas.map((c) => (
-              <option key={`${c.name}-${c.latitude}`} value={c.name}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
+            onChange={(val) => onChange({ ...valor, ciudad: val })}
+            placeholder="Selecciona ciudad…"
+            emptyText="No hay ciudades"
+          />
         )}
       </div>
     </div>

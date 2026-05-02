@@ -13,8 +13,11 @@
   "dependencies": {
     "@aplyra/shared-types": "workspace:*",
     "@hookform/resolvers": "^3.9.0",
+    "@radix-ui/react-popover": "^1.1.15",
     "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
     "country-state-city": "^3.2.1",
+    "date-fns": "^4.1.0",
     "lucide-react": "^0.453.0",
     "next": "^14.2.15",
     "react": "^18.3.1",

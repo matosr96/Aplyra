@@ -17,6 +17,7 @@ const envSchema = z.object({
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
   RATE_LIMIT_WINDOW: z.coerce.number().int().positive().default(60_000),
   MAX_UPLOAD_SIZE_MB: z.coerce.number().int().positive().default(5),
+  OPTIMIZACIONES_MENSUALES_FREE: z.coerce.number().int().nonnegative().default(1),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_SECRET: z.string().optional(),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),

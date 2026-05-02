@@ -7,6 +7,7 @@ import { Plantilla } from '../../../../domain/value-objects/Plantilla.js';
 import { UsuarioId } from '../../../../domain/value-objects/UsuarioId.js';
 import { ContenidoCVMapper, type ContenidoCVDoc } from './ContenidoCVMapper.js';
 import type { AnalisisDetalladoPersistido } from '../../../../domain/entities/RegistroAnalisisMatch.js';
+import type { ResumenCambios } from '../../../../domain/services/ComparadorCV.js';
 
 export interface CurriculumOptimizadoDoc {
   _id: string;
@@ -20,6 +21,7 @@ export interface CurriculumOptimizadoDoc {
   version: number;
   fechaGeneracion: Date;
   analisisDetallado?: AnalisisDetalladoPersistido;
+  resumenCambios?: ResumenCambios;
 }
 
 export const CurriculumOptimizadoMapper = {
@@ -36,6 +38,7 @@ export const CurriculumOptimizadoMapper = {
       version: cv.version,
       fechaGeneracion: cv.fechaGeneracion,
       ...(cv.analisisDetallado && { analisisDetallado: cv.analisisDetallado }),
+      ...(cv.resumenCambios && { resumenCambios: cv.resumenCambios }),
     };
   },
 
@@ -52,6 +55,7 @@ export const CurriculumOptimizadoMapper = {
       version: doc.version,
       fechaGeneracion: doc.fechaGeneracion,
       ...(doc.analisisDetallado && { analisisDetallado: doc.analisisDetallado }),
+      ...(doc.resumenCambios && { resumenCambios: doc.resumenCambios }),
     });
   },
 };

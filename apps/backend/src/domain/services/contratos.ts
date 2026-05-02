@@ -15,3 +15,5 @@ export interface CalculadorDeMatch {
 export interface ValidadorDeIntegridad {
   validar(origen: ContenidoCV, optimizado: ContenidoCV): ResultadoValidacion;
 }
+
+export type { ResumenCambios } from './ComparadorCV.js';

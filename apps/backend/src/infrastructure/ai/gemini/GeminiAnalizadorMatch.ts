@@ -3,7 +3,11 @@ import {
   construirPromptAnalisisMatch,
   PROMPT_SISTEMA_ANALISIS_MATCH,
 } from '../promptAnalisisMatch.js';
-import type { GenerativeModelLike } from './GeminiProvider.js';
+import {
+  GEMINI_MAX_OUTPUT_TOKENS,
+  GEMINI_THINKING_DISABLED,
+  type GenerativeModelLike,
+} from './GeminiProvider.js';
 import type {
   AnalisisMatchIAInput,
   AnalisisMatchIAResultado,
@@ -17,7 +21,12 @@ export class GeminiAnalizadorMatch implements AnalizadorMatchIA {
     const promptCompleto = `${PROMPT_SISTEMA_ANALISIS_MATCH}\n\n${construirPromptAnalisisMatch(input)}`;
     const resultado = await this.modelo.generateContent({
       contents: [{ role: 'user', parts: [{ text: promptCompleto }] }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.2,
+        maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+        thinkingConfig: GEMINI_THINKING_DISABLED,
+      },
     });
     const respuesta = resultado.response.text();
     if (!respuesta) {

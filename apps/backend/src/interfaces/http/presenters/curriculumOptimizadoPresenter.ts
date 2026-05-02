@@ -11,5 +11,6 @@ export function presentarCurriculumOptimizado(cv: CurriculumOptimizado): unknown
     version: cv.version,
     fechaGeneracion: cv.fechaGeneracion.toISOString(),
     ...(cv.analisisDetallado && { analisisDetallado: cv.analisisDetallado }),
+    ...(cv.resumenCambios && { resumenCambios: cv.resumenCambios }),
   };
 }

@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { api } from '@/lib/api-client';
 import { descargarPDFOptimizado } from '@/lib/download';
 import { useApiError } from '@/hooks/useApiError';
+import { RefreshCw, Download, CheckCircle2, Sparkles, FileText, Key } from 'lucide-react';
 import {
   PLANTILLAS,
   type AnalisisDetallado,
@@ -44,6 +45,15 @@ interface GenerarResp {
   mejoraPct: number;
   plantilla: string;
   fechaGeneracion: string;
+  esRegeneracion?: boolean;
+  resumenCambios?: {
+    logrosReformulados: number;
+    totalLogros: number;
+    keywordsInsertadas: string[];
+    habilidadesReordenadas: boolean;
+    habilidadesEliminadas: number;
+    seccionesEditadas: string[];
+  };
   analisisDetallado?: AnalisisDetallado;
 }
 
@@ -127,6 +137,35 @@ function SeccionTitulo({ children }: { children: React.ReactNode }) {
     <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-muted">
       {children}
     </h3>
+  );
+}
+
+function BannerAnalisisDegradado({
+  onReintentar,
+  reintentando,
+}: {
+  onReintentar: () => void;
+  reintentando: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p className="font-medium text-amber-900">La IA no respondió esta vez</p>
+        <p className="mt-0.5 text-amber-800/80">
+          El score que ves abajo es una estimación básica por palabras clave, no el análisis
+          estratégico. Volver a intentarlo suele resolverlo.
+        </p>
+      </div>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={onReintentar}
+        disabled={reintentando}
+        className="shrink-0"
+      >
+        {reintentando ? 'Reintentando…' : 'Reintentar análisis'}
+      </Button>
+    </div>
   );
 }
 
@@ -414,6 +453,7 @@ export default function OptimizarPage() {
   const [oferta, setOferta] = useState<OfertaResp | null>(null);
   const [analisis, setAnalisis] = useState<AnalisisResp | null>(null);
   const [resultado, setResultado] = useState<GenerarResp | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [plantilla, setPlantilla] = useState<IdPlantilla>('clasica');
   const [loading, setLoading] = useState<string | null>(null);
   const { error, manejar: manejarError, limpiar } = useApiError();
@@ -422,6 +462,14 @@ export default function OptimizarPage() {
     () => descripcion.trim().split(/\s+/).filter(Boolean).length,
     [descripcion],
   );
+
+  useEffect(() => {
+    const draft = sessionStorage.getItem('aplyra_draft_oferta');
+    if (draft) {
+      setDescripcion(draft);
+      sessionStorage.removeItem('aplyra_draft_oferta');
+    }
+  }, []);
 
   async function crearOfertaYAnalizar(): Promise<void> {
     limpiar();
@@ -443,6 +491,21 @@ export default function OptimizarPage() {
     }
   }
 
+  async function reintentarAnalisis(): Promise<void> {
+    if (!oferta) return;
+    limpiar();
+    setLoading('analizar');
+    try {
+      const a = await api.post<AnalisisResp>('/optimizar/analizar', { ofertaId: oferta.ofertaId });
+      setAnalisis(a);
+      setResultado(null);
+    } catch (err) {
+      manejarError(err);
+    } finally {
+      setLoading(null);
+    }
+  }
+
   async function generar(): Promise<void> {
     if (!oferta) return;
     limpiar();
@@ -453,6 +516,7 @@ export default function OptimizarPage() {
         plantilla,
       });
       setResultado(r);
+      void cargarPreview(r.curriculumOptimizadoId);
     } catch (err) {
       manejarError(err);
     } finally {
@@ -460,12 +524,44 @@ export default function OptimizarPage() {
     }
   }
 
+  // Cargar preview PDF en blob URL cuando cambia el resultado
+  const cargarPreview = useCallback(async (id: string) => {
+    try {
+      const blob = await api.getBlob(`/optimizar/${id}/pdf`);
+      const url = URL.createObjectURL(blob);
+      setPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return url;
+      });
+    } catch {
+      // Preview no crítico; no mostrar error al usuario
+    }
+  }, []);
+
   async function descargar(): Promise<void> {
     if (!resultado) return;
     try {
       await descargarPDFOptimizado(resultado.curriculumOptimizadoId);
     } catch (err) {
       manejarError(err);
+    }
+  }
+
+  async function regenerar(): Promise<void> {
+    if (!oferta) return;
+    limpiar();
+    setLoading('generar');
+    try {
+      const r = await api.post<GenerarResp>('/optimizar/generar', {
+        ofertaId: oferta.ofertaId,
+        plantilla,
+      });
+      setResultado(r);
+      void cargarPreview(r.curriculumOptimizadoId);
+    } catch (err) {
+      manejarError(err);
+    } finally {
+      setLoading(null);
     }
   }
 
@@ -516,7 +612,15 @@ export default function OptimizarPage() {
             />
             <div className="mt-1.5 flex items-center justify-between text-xs">
               <span className="text-ink-muted">Mínimo 100 palabras</span>
-              <span className={palabras < 100 ? 'text-amber-700' : 'text-emerald-700'}>
+              <span
+                className={
+                  palabras >= 100
+                    ? 'text-emerald-700 font-medium'
+                    : palabras >= 50
+                      ? 'text-amber-600 font-medium'
+                      : 'text-ink-muted'
+                }
+              >
                 {palabras} palabras
               </span>
             </div>
@@ -543,6 +647,12 @@ export default function OptimizarPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             {analisis.reutilizado && <BannerReutilizado r={analisis.reutilizado} />}
+            {!analisis.analisisDetallado && !analisis.reutilizado && (
+              <BannerAnalisisDegradado
+                onReintentar={() => void reintentarAnalisis()}
+                reintentando={loading === 'analizar'}
+              />
+            )}
             <VeredictoHero score={analisis.score} detallado={analisis.analisisDetallado} />
             {analisis.analisisDetallado && (
               <AnalisisDetalladoBlock d={analisis.analisisDetallado} />
@@ -585,49 +695,186 @@ export default function OptimizarPage() {
       )}
 
       {resultado && (
-        <Card className="animate-fade-up bg-brand text-white">
-          <CardHeader className="border-white/10">
-            <CardTitle className="text-white">
-              <span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-white">
-                3
-              </span>
-              Resultado
-            </CardTitle>
-            <CardDescription className="text-white/70">
-              Plantilla {resultado.plantilla} · mejora de {resultado.mejoraPct.toFixed(1)}%.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center justify-around gap-6 rounded-xl bg-white/5 p-6">
-              <div className="text-center">
-                <p className="text-xs uppercase tracking-wider text-white/60">Antes</p>
-                <p className="font-display text-4xl font-semibold">
+        <div className="animate-fade-up space-y-6">
+          {/* Header de resultado */}
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium uppercase tracking-wider text-brand">Resultado</p>
+              <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
+                CV Optimizado listo
+              </h2>
+            </div>
+            <div className="flex items-center gap-3">
+              {/* Scores */}
+              <div className="flex items-center gap-2 rounded-xl border border-ink/10 bg-white px-4 py-2 shadow-sm">
+                <span className="font-display text-xl font-semibold text-ink-muted">
                   {Math.round(resultado.scoreOriginal)}
-                </p>
-              </div>
-              <div className="font-display text-3xl text-gold">→</div>
-              <div className="text-center">
-                <p className="text-xs uppercase tracking-wider text-white/60">Después</p>
-                <p className="font-display text-5xl font-semibold text-gold">
+                </span>
+                <span className="text-ink-muted">→</span>
+                <span className="font-display text-2xl font-bold text-emerald-600">
                   {Math.round(resultado.scoreOptimizado)}
-                </p>
+                </span>
+                <Badge tono="success" className="ml-1">
+                  +{resultado.mejoraPct.toFixed(1)}%
+                </Badge>
               </div>
             </div>
+          </div>
 
-            {resultado.analisisDetallado && (
-              <div className="rounded-xl bg-white p-5 text-ink">
-                <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-brand-deep">
-                  Análisis del CV optimizado
+          {/* Layout 2 columnas */}
+          <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+            {/* IZQUIERDA: Preview PDF */}
+            <Card className="overflow-hidden">
+              <CardHeader className="border-b border-ink/5 py-4">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <FileText className="h-4 w-4 text-brand" />
+                  Vista previa del CV
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                {previewUrl ? (
+                  <iframe
+                    src={previewUrl}
+                    className="h-[700px] w-full"
+                    title="Preview CV Optimizado"
+                  />
+                ) : (
+                  <div className="flex h-[700px] flex-col items-center justify-center gap-4 bg-surface text-ink-muted">
+                    <FileText className="h-12 w-12 text-ink/20" />
+                    <p className="text-sm">Cargando preview…</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* DERECHA: Panel de Cambios + Acciones */}
+            <div className="flex flex-col gap-4">
+              {/* Cambios Aplicados */}
+              {resultado.resumenCambios && (
+                <Card>
+                  <CardHeader className="border-b border-ink/5 py-4">
+                    <CardTitle className="flex items-center gap-2 text-base">
+                      <Sparkles className="h-4 w-4 text-gold-deep" />
+                      Cambios aplicados
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3 py-4">
+                    {resultado.resumenCambios.logrosReformulados > 0 && (
+                      <div className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                        <p className="text-sm text-ink">
+                          <span className="font-semibold">
+                            {resultado.resumenCambios.logrosReformulados}
+                          </span>{' '}
+                          de{' '}
+                          <span className="font-semibold">
+                            {resultado.resumenCambios.totalLogros}
+                          </span>{' '}
+                          logros reformulados
+                        </p>
+                      </div>
+                    )}
+                    {resultado.resumenCambios.keywordsInsertadas.length > 0 && (
+                      <div className="flex items-start gap-2">
+                        <Key className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                        <div>
+                          <p className="text-sm text-ink">
+                            <span className="font-semibold">
+                              {resultado.resumenCambios.keywordsInsertadas.length}
+                            </span>{' '}
+                            keywords añadidas
+                          </p>
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {resultado.resumenCambios.keywordsInsertadas.map((kw) => (
+                              <Badge key={kw} tono="info" className="text-xs">
+                                {kw}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                    {resultado.resumenCambios.habilidadesReordenadas && (
+                      <div className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                        <p className="text-sm text-ink">Skills reordenadas por relevancia</p>
+                      </div>
+                    )}
+                    {resultado.resumenCambios.habilidadesEliminadas > 0 && (
+                      <div className="flex items-start gap-2">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
+                        <p className="text-sm text-ink">
+                          <span className="font-semibold">
+                            {resultado.resumenCambios.habilidadesEliminadas}
+                          </span>{' '}
+                          skills eliminadas por irrelevancia
+                        </p>
+                      </div>
+                    )}
+                    {resultado.resumenCambios.logrosReformulados === 0 &&
+                      resultado.resumenCambios.keywordsInsertadas.length === 0 &&
+                      !resultado.resumenCambios.habilidadesReordenadas &&
+                      resultado.resumenCambios.habilidadesEliminadas === 0 && (
+                        <p className="text-sm text-ink-muted">
+                          No se detectaron cambios estructurales significativos.
+                        </p>
+                      )}
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Plantilla usada */}
+              <div className="rounded-lg border border-ink/5 bg-surface px-4 py-3">
+                <p className="text-xs text-ink-muted">Plantilla utilizada</p>
+                <p className="mt-0.5 font-medium text-ink">
+                  {resultado.plantilla === 'clasica'
+                    ? 'Clásica'
+                    : resultado.plantilla === 'moderna'
+                      ? 'Moderna'
+                      : resultado.plantilla}
                 </p>
-                <AnalisisDetalladoBlock d={resultado.analisisDetallado} />
               </div>
-            )}
 
-            <Button onClick={() => void descargar()} variant="gold" className="w-full">
-              Descargar PDF
-            </Button>
-          </CardContent>
-        </Card>
+              {/* Acciones */}
+              <Button onClick={() => void descargar()} variant="gold" className="w-full gap-2">
+                <Download className="h-4 w-4" />
+                Descargar PDF
+              </Button>
+
+              <Button
+                onClick={() => void regenerar()}
+                variant="outline"
+                disabled={loading !== null}
+                className="w-full gap-2 border-ink/15 hover:border-brand/40 hover:text-brand"
+              >
+                <RefreshCw className={cn('h-4 w-4', loading === 'generar' && 'animate-spin')} />
+                {loading === 'generar' ? (
+                  'Re-generando…'
+                ) : (
+                  <>
+                    Re-generar versión
+                    {resultado.esRegeneracion !== false && (
+                      <span className="ml-1 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                        0 créditos
+                      </span>
+                    )}
+                  </>
+                )}
+              </Button>
+
+              {resultado.analisisDetallado && (
+                <Card>
+                  <CardHeader className="border-b border-ink/5 py-4">
+                    <CardTitle className="text-base">Análisis del CV optimizado</CardTitle>
+                  </CardHeader>
+                  <CardContent className="py-4">
+                    <AnalisisDetalladoBlock d={resultado.analisisDetallado} />
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {error && (
