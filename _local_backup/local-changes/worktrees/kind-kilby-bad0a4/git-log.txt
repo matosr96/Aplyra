@@ -1,0 +1,50 @@
+eff5165 feat: add openai
+31c1374 feat: dashboard shell, CV optimizer diff preview y mejoras UX
+95c2ecd docs(readme): document two-step AI analysis, similarity-cache reuse and 243 tests
+1c817c5 feat(frontend): rich análisis previo with strategic insights
+66d74b1 feat(analisis): two-step IA match analysis with similarity-cache reuse
+2bfd397 style(frontend): switch typography to Montserrat
+13d38c8 feat(frontend): support multipart upload + CV import in onboarding wizard
+e4aafae feat(http): wire AICVParser into composition root
+75ffa1e feat(infra): add AICVParser with heuristic fallback
+3bcedd8 refactor(parsers): extract plain-text helpers from PDF/DOCX parsers
+463c734 feat(infra): add Gemini and OpenAI adapters for CVTextExtractor
+468ab6c feat(application): add CVTextExtractor port for AI-driven CV data extraction
+28bc9f2 fix: actualizar puertos y URLs en la configuración del entorno y frontend
+e73ef9f fix(infra): use gemini-2.5-flash (default) and make model configurable
+ddfa36d feat(frontend): use selects for location and phone country code
+81b5c1d feat(frontend): onboarding wizard, /dashboard/perfil and plantilla selector
+4c9d7dd feat(http): expose /perfil endpoints + add plantilla to /optimizar/generar
+5b1f830 feat(infra): split PDF templates into clasica/moderna/harvard with router
+dac0a9b refactor(application): replace multi-CV use cases with profile-centric ones
+5de5cd5 feat(domain): add Plantilla VO and enforce it on CurriculumOptimizado
+19d8f90 feat(frontend): modern redesign with new palette
+1b7348b feat(auth): add Google sign-in (POST /auth/google + frontend GIS button)
+1165435 docs: comprehensive README with diagram, SOLID, history and acceptance checklist
+123baa1 refactor(frontend): extract descargarPDFOptimizado helper and useApiError hook
+6aa6e73 refactor(http): extract Curriculum and CurriculumOptimizado presenters from controllers
+e42f832 refactor(http): replace manual JWT in /auth/me with ObtenerUsuarioActual use case
+08f4830 refactor(infra): unify ContenidoCV JSON serialization in ContenidoCVCodec
+ebb38f0 refactor(application): extract asegurarPropietario policy used by 5 use cases
+4587f02 refactor(domain): replace EntityId static subscript access with module helpers
+3df8d83 feat(frontend): build full UI for auth, CV mgmt, optimization and history
+5f5b42d test(e2e): add full flow test (register → login → CV → oferta → generar → PDF)
+6dacc75 feat(http): wire all REST endpoints with auth, error handling and DI
+9b5a982 feat(infra): add Gemini provider — demonstrates OCP
+60ace1b feat(infra): add OpenAI provider with structured JSON prompt
+a79df88 feat(infra): add Puppeteer PDF generator with HTML template
+a5a06d6 feat(infra): add PDF and DOCX parsers with shared heuristics
+1bbb5e0 feat(infra): add bcrypt password hasher and JWT token generator
+a9776e6 feat(infra): add MongoDB client and repositories with mappers
+484e951 feat(application): add optimization, history, PDF download and usage limit
+86bcac6 feat(application): add oferta and match analysis use cases
+96edee7 feat(application): add CV use cases (SubirCurriculum, CrearCurriculumManual)
+897a407 feat(application): add auth use cases (RegistrarUsuario, AutenticarUsuario)
+570c80c feat(infra): add in-memory repositories and test fakes
+04cf618 feat(application): add driven ports (repositories and providers)
+13ab29c style(domain): use type-only imports for type-only references
+4e8a444 feat(domain): add domain services (extractor, match calculator, integrity validator)
+c3b5cf5 feat(domain): add OfertaTrabajo, AnalisisMatch, CurriculumOptimizado
+3898b2c feat(domain): add Curriculum entity with completeness validation
+8b57fc8 feat(domain): add Usuario entity with usage limit and month reset
+d7c2a64 feat(domain): add structured value objects

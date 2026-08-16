@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "aplyra-frontend",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@aplyra/frontend", "dev"],
+      "port": 4200
+    }
+  ]
+}

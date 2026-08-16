@@ -1,0 +1,3 @@
+Repositorio PÚBLICO: los valores de las variables de entorno se sustituyeron por
+marcadores. Los valores reales están únicamente en el respaldo físico del Escritorio,
+en proyectos/repositorios_unicartagena_topicos_Aplyra/env/. Ninguna credencial se subió aquí.

@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "Aplyra",
+    "slug": "aplyra-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "aplyra",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#F8FAFC"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.aplyra.mobile"
+    },
+    "android": {
+      "package": "com.aplyra.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#F8FAFC"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-asset"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "apiUrl": "http://localhost:8080/api/v1"
+    }
+  }
+}

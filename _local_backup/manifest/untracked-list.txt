@@ -1,0 +1,3 @@
+.claude/worktrees/elastic-banach-9d69ee/
+.claude/worktrees/friendly-thompson-0ab5d1/
+.claude/worktrees/kind-kilby-bad0a4/

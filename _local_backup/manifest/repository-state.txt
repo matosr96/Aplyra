@@ -1,0 +1,6 @@
+Rama original:  main
+Commit original: b2f24fd44b6c2051dce09e1d4b8981e0f19f9a9d
+Rama de backup: backup/pre-format-2026-08-16
+Fecha:          2026-08-16
+Remote:         https://github.com/matosr96/Aplyra.git
+Ruta local:     /Users/matos/repositorios/unicartagena/topicos/Aplyra

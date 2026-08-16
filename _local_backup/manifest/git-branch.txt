@@ -1,0 +1,6 @@
++ claude/elastic-banach-9d69ee    eff5165 (/Users/matos/repositorios/unicartagena/topicos/Aplyra/.claude/worktrees/elastic-banach-9d69ee) [origin/main: behind 1] feat: add openai
+  claude/friendly-thompson-0ab5d1 b2f24fd docs(readme): rewrite as portfolio-oriented English README
++ claude/kind-kilby-bad0a4        eff5165 (/Users/matos/repositorios/unicartagena/topicos/Aplyra/.claude/worktrees/kind-kilby-bad0a4) [origin/main: behind 1] feat: add openai
+* main                            b2f24fd [origin/main] docs(readme): rewrite as portfolio-oriented English README
+  remotes/origin/HEAD             -> origin/main
+  remotes/origin/main             b2f24fd docs(readme): rewrite as portfolio-oriented English README

@@ -1,0 +1,7 @@
+docs(readme): rewrite as portfolio-oriented English README
+
+Replaces the academic Spanish README with a portfolio-oriented English version:
+adds Why, Highlights, Engineering decisions worth a look (6 non-obvious choices
+with rationale), Roadmap with checkboxes, and a footer.
+
+The §18 acceptance criteria mapping remains in APLYRA_SPEC.md.

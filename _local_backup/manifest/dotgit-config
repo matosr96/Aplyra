@@ -1,0 +1,29 @@
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	logallrefupdates = true
+	ignorecase = true
+	precomposeunicode = true
+	hooksPath = .husky/_
+[commit]
+	gpgsign = false
+[remote "origin"]
+	url = https://github.com/matosr96/Aplyra.git
+	fetch = +refs/heads/*:refs/remotes/origin/*
+[branch "main"]
+	remote = origin
+	merge = refs/heads/main
+	vscode-merge-base = origin/main
+[branch "claude/kind-kilby-bad0a4"]
+	remote = origin
+	merge = refs/heads/main
+	vscode-merge-base = origin/main
+[extensions]
+	worktreeConfig = true
+[branch "claude/elastic-banach-9d69ee"]
+	remote = origin
+	merge = refs/heads/main
+	vscode-merge-base = origin/main
+[branch "claude/friendly-thompson-0ab5d1"]
+	vscode-merge-base = origin/main

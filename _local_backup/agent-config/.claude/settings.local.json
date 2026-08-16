@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pnpm exec *)",
+      "Bash(pnpm --filter @aplyra/backend exec eslint src)",
+      "Bash(pnpm --filter @aplyra/frontend exec next lint)",
+      "Bash(pnpm build *)",
+      "Bash(pnpm dev *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(pnpm --filter @aplyra/backend type-check)",
+      "Bash(pnpm --filter @aplyra/backend test)",
+      "Bash(pnpm --filter @aplyra/backend lint)",
+      "Bash(pnpm type-check *)",
+      "Bash(git -C /Users/matos/repositorios/unicartagena/topicos/Aplyra log --oneline -1 -- apps/backend/tests/integration/AICVParser.test.ts)",
+      "Bash(git -C /Users/matos/repositorios/unicartagena/topicos/Aplyra stash --include-untracked --quiet)",
+      "Bash(git -C /Users/matos/repositorios/unicartagena/topicos/Aplyra stash pop --quiet)",
+      "Bash(git *)",
+      "Bash(awk *)"
+    ]
+  }
+}
